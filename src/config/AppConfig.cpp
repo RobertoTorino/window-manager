@@ -29,7 +29,7 @@ QString AppConfig::configFilePath() const
         return m_configPathOverride;
     const QString dir = QCoreApplication::applicationDirPath();
     QDir{}.mkpath(dir);
-    return dir + "/windowmanager.json";
+    return dir + "/window-manager.json";
 }
 
 // ---------------------------------------------------------------------------
@@ -42,6 +42,7 @@ bool AppConfig::load()
     if (!f.exists()) {
         Logger::instance().info("No config file found, starting fresh.", "AppConfig");
         m_currentExePath.clear();
+        m_reportPlace.clear();
         m_games.clear();
         m_profiles.clear();
         return true;
@@ -64,6 +65,7 @@ bool AppConfig::load()
 
     const QJsonObject root = doc.object();
     m_currentExePath = root["lastExePath"].toString();
+    m_reportPlace    = root["reportPlace"].toString();
 
     m_games.clear();
     for (const auto& v : root["games"].toArray()) {
@@ -151,6 +153,8 @@ bool AppConfig::save()
 
     QJsonObject root;
     root["lastExePath"] = m_currentExePath;
+    if (!m_reportPlace.isEmpty())
+        root["reportPlace"] = m_reportPlace;
     root["games"]       = games;
     root["profiles"]    = profiles;
 

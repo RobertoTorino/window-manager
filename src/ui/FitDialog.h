@@ -2,14 +2,14 @@
 
 #include <QDialog>
 
-#include "window/WindowManager.h"
+#include "window/WindowControl.h"
 
 class QCheckBox;
 class QComboBox;
 class QGridLayout;
 class QLabel;
 class QPushButton;
-class WindowManagerController;
+class AppController;
 
 /**
  * "Fit window to monitor": shows the measured window and picture rectangles, the
@@ -22,17 +22,17 @@ class FitDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit FitDialog(WindowManagerController *controller, QWidget *parent = nullptr);
+    explicit FitDialog(AppController *controller, QWidget *parent = nullptr);
 
     void done(int result) override;
 
 private:
-    WindowManager::FitRequest request() const;
+    WindowControl::FitRequest request() const;
     void recompute();
     void setCell(int row, int column, const QString &text);
 
-    WindowManagerController *m_controller;
-    WindowManager::FitMeasurement m_last;
+    AppController *m_controller;
+    WindowControl::FitMeasurement m_last;
 
     QLabel *m_header;
     QComboBox *m_monitor;

@@ -11,7 +11,7 @@ namespace Magpie {
 
 namespace {
 
-const QString kMarker = QStringLiteral(".windowmanager-version");
+const QString kMarker = QStringLiteral(".window-manager-version");
 
 } // namespace
 

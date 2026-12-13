@@ -19,4 +19,4 @@ and more). It works with any game, DirectX 11 or 12, Vulkan and emulators, and p
 
 ---
 
-**More in the online wiki:** [Magpie](https://robertotorino.github.io/WindowManager/wiki/magpie/)
+**More in the online wiki:** [Magpie](https://robertotorino.github.io/window-manager/wiki/magpie/)

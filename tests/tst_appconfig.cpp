@@ -105,6 +105,23 @@ private slots:
         QVERIFY(cfg.load());
     }
 
+    void reportPlaceIsKept()
+    {
+        QTemporaryDir dir;
+        auto& cfg = AppConfig::instance();
+        cfg.setConfigPathOverride(dir.filePath("place.json"));
+        QVERIFY(cfg.load());
+        QCOMPARE(cfg.reportPlace(), QString());
+        cfg.setReportPlace("  Laptop, on the TV ");
+        QVERIFY(cfg.save());
+        cfg.setReportPlace({});
+        QVERIFY(cfg.load());
+        QCOMPARE(cfg.reportPlace(), QString("Laptop, on the TV"));
+        cfg.setConfigPathOverride(dir.filePath("nope.json"));   // no file: nothing kept from before
+        QVERIFY(cfg.load());
+        QCOMPARE(cfg.reportPlace(), QString());
+    }
+
     void legacyGhostWindowsKeyIsIgnored()
     {
         QTemporaryDir dir;

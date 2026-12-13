@@ -13,7 +13,7 @@ namespace Helix {
 
 namespace {
 
-const QString kBuiltMarker = QStringLiteral(".windowmanager-built");
+const QString kBuiltMarker = QStringLiteral(".window-manager-built");
 const QString kPackagePrefix = QStringLiteral("HelixSR-");
 
 } // namespace

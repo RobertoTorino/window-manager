@@ -6,7 +6,7 @@
 #include <QObject>
 #include <QTimer>
 
-class WindowManagerController;
+class AppController;
 
 /**
  * Samples the selected game once a second while something shows it (the stats bar or the floating
@@ -19,7 +19,7 @@ class StatsMonitor : public QObject
     Q_OBJECT
 
 public:
-    explicit StatsMonitor(WindowManagerController *controller, QObject *parent = nullptr);
+    explicit StatsMonitor(AppController *controller, QObject *parent = nullptr);
 
     void setActive(bool active);   // starts / stops the sampling
     const Stats::GameStats &last() const { return m_last; }
@@ -34,7 +34,7 @@ private:
     qint64 magpiePid();   // a running Magpie.exe, looked up every few seconds; 0: none
     void log(const Stats::GameStats &stats);
 
-    WindowManagerController *m_controller;
+    AppController *m_controller;
     QTimer         m_timer;
     bool           m_busy{false};
     Stats::Sampler m_sampler;

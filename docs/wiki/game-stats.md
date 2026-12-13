@@ -46,7 +46,7 @@ comparisons).
 
 ## Floating bar
 
-WindowManager stays on top of other windows (*View > Always on top*), which can be in the way. Minimise
+window-manager stays on top of other windows (*View > Always on top*), which can be in the way. Minimise
 it and it turns into a small **floating bar** instead: always on top, but only one line high, with the
 game's name and *Open*. The game's stats are on the overlay. It never takes the keyboard from the game.
 
@@ -54,7 +54,7 @@ game's name and *Open*. The game's stats are on the overlay. It never takes the 
 
 - **Drag** it anywhere; the spot is remembered.
 - **Double-click** it, or press **Open**, to bring the window back.
-- **Right-click** for *Open WindowManager*, *Focus the game* and *Exit*.
+- **Right-click** for *Open window-manager*, *Focus the game* and *Exit*.
 - *View > Switch to floating bar* (Ctrl+B) goes there directly. Turn off *View > Minimize to floating bar*
   to minimise to the taskbar as before.
 
@@ -77,7 +77,7 @@ An orange warning appears on the overlay when something is known to slow games d
 
 Frames are counted from the DirectX present events that Windows records for every program (the same
 source PresentMon and other overlays use). Recording them needs administrator rights, so the overlay shows
-*needs administrator rights* when the app runs normally. Either start WindowManager with *Run as administrator* each
+*needs administrator rights* when the app runs normally. Either start window-manager with *Run as administrator* each
 time, or add your account to the **Performance Log Users** group once. That group may record these
 events without administrator rights.
 

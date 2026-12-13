@@ -1,6 +1,6 @@
 # Changelog
 
-Notable changes to WindowManager. The version number lives in `APP_VERSION` in `CMakeLists.txt`
+Notable changes to window-manager. The version number lives in `APP_VERSION` in `CMakeLists.txt`
 (CI bumps it); the build number and date are shown in the window title and Help > About.
 
 ## Unreleased
@@ -27,6 +27,15 @@ Notable changes to WindowManager. The version number lives in `APP_VERSION` in `
   picture at the same moment, stretches the frame plainly (bilinear) for comparison, scores the sharpness and saves a
   side-by-side zoom (*Magpie FSR is 15.5 % sharper than a plain stretch*). Charts are drawn by the app (no Qt Charts).
   *Larger view* opens the tab in a window. Help page *Reports*, wiki page *Reports*; `tst_report`.
+- **Reports: Details and comparing two sessions** (Windows). A session's summary (`schemaVersion` 2) now also holds
+  the **frame times** of the whole session (median, 95 / 99 / 99.9 %, slowest frame, 1 % and **0.1 % low**), the
+  **machine** (processor, threads, memory, Windows version, the graphics driver of the card the game rendered on),
+  the **game's window** (size, position, monitor and mode, each state with its seconds), the **monitor's scale and HDR**, Windows' **graphics setting** for the game, the **power plan / mode** and the
+  share of the session on battery, each **warning with how long** it was shown, **what was done in the app** with the time since the start, and a
+  **Played on** label of your own (a field on the tab; never the PC's name). The new **Details** view lists it;
+  with two sessions picked (Ctrl+click) it shows them side by side with the change, green / red where one is
+  better. `sessions.csv` has three more columns (the old file is kept as `sessions_old.csv`); older session files
+  are still read. `scripts/build.cmd` uses the VS 2026 Clang 22.
 - Wiki: the *Game config* page warns that turning the tab off does not undo *Write now* (the settings stay in the
   game's files until *Restore originals*), and has Tekken 7 settings for Magpie (a resolution below the monitor's).
 - **Magpie tab** (Windows): sets up and updates the app's own copy of [Magpie](https://github.com/Blinue/Magpie), a
@@ -93,7 +102,7 @@ Notable changes to WindowManager. The version number lives in `APP_VERSION` in `
 - **A game's own display settings.** *While the game runs* on the Display tab: resolution, refresh rate,
   HDR, scale and brightness for the selected game, applied on Start / Restart before the game starts and
   undone when it closes (or did not start within 3 minutes, on *Restore now*, or when the app closes).
-  The undo record is kept in `windowmanager.ini`, so a crash is undone at the next start. Help page
+  The undo record is kept in `window-manager.ini`, so a crash is undone at the next start. Help page
   *Display settings*.
 - Help page *Linux (beta)* (in the app under Help and on the MkDocs site): what works on Bazzite with Proton
   games, what does not yet, and how to build it. Linux notes on the downscaled view, window styles and
@@ -105,7 +114,7 @@ Notable changes to WindowManager. The version number lives in `APP_VERSION` in `
   game is removed (its saved position is kept); names you gave are kept. Works on Windows and Linux.
 - **Steam games start through Steam** (`steam://rungameid/<AppID>`), so Proton, DRM and the overlay work.
 - `scripts/free-memory.sh` (Linux): shows what uses memory and closes browsers / IDEs before testing a game.
-- **The wiki**: the full documentation as a site on GitHub Pages (<https://robertotorino.github.io/WindowManager/>),
+- **The wiki**: the full documentation as a site on GitHub Pages (<https://robertotorino.github.io/window-manager/>),
   with a blue theme, a home page, a header with the icon and *GitHub* / *Wiki* links (search on the wiki pages), a
   footer and placeholder screenshots. Built by the new `docs.yml` workflow on every
   push to `main` that touches `docs/`, `overrides/` or `mkdocs.yml`. New pages: Download and install, The main
@@ -115,6 +124,11 @@ Notable changes to WindowManager. The version number lives in `APP_VERSION` in `
   browser.
 
 ### Changed
+- **The project is now called window-manager** (it was created under the wrong name). The program is
+  `window-manager.exe`, its files next to it are `window-manager.json`, `window-manager.ini` and
+  `window-manager.log`, the repository and the wiki moved to `RobertoTorino/window-manager`, and Magpie profiles
+  are named `window-manager: <game>`. Rename the old files next to the program to keep your games and settings.
+  In the code the window policy class is `WindowControl`, the controller `AppController`.
 - **The game stats bar is gone**: its numbers and warnings are on the game info overlay. The floating bar shows
   the game's name and *Open* only. The stats are read whenever a game runs (the game log's minute summary no
   longer depends on a bar being shown). The status bar shows the target's file name (full path in the tooltip).
@@ -128,7 +142,7 @@ Notable changes to WindowManager. The version number lives in `APP_VERSION` in `
   changed on **Scan**, so actions could go to a window the game had already replaced.
 - **The active window stands out**: its row is green and bold, with Status *Active*, also when the list does not
   have the focus.
-- **WindowManager runs once.** Starting it again brings the running copy to the front, also out of the floating
+- **window-manager runs once.** Starting it again brings the running copy to the front, also out of the floating
   bar, instead of opening a second one (two copies managed the same game and wrote every log line twice).
 - **The app keeps off the game's monitor** (*View > Keep this app off the game's monitor*, on by default): when the
   game's window or the downscaled view is on the app's monitor, the app moves to the other one.
@@ -202,7 +216,7 @@ Notable changes to WindowManager. The version number lives in `APP_VERSION` in `
   Steam/Proton. `tst_x11backend` tests the backend against a real xterm.
 - `SteamMatch` (not used by the app yet): reads a Steam AppID from a window class or pasted text and
   decides whether a window is the target game, for Proton games whose process cannot be matched by path.
-- New `tst_windowmanager` test runs `WindowManager` and `MonitorHelper` against a fake backend.
+- New `tst_windowcontrol` test runs `window-manager` and `MonitorHelper` against a fake backend.
 
 ### Added
 - **HelixSR tab.** Sets up [HelixSR](https://github.com/lonewolf0622/HelixSR) (an FSR 3.1 upscaler
@@ -219,7 +233,7 @@ Notable changes to WindowManager. The version number lives in `APP_VERSION` in `
   graphics adapters and tests Direct3D 12, shader model 6.6, 16-bit math and SIMD width, free disk
   space, `tar.exe` and PowerShell. A PC that cannot run HelixSR is stopped before the 5-minute
   build; an untested card (Vega, NVIDIA, Intel) gets a warning first.
-- **Build number and date** in the window title (`WindowManager 0.1.3 - build 16 - 2026-10-19`) and
+- **Build number and date** in the window title (`window-manager 0.1.3 - build 16 - 2026-10-19`) and
   in Help > About (with the commit; `+` marks uncommitted changes). The number is the CI run number,
   or the commit count for local builds.
 - **HelixSR settings per game.** For a game with HelixSR installed, the tab edits `helixsr.ini`:
@@ -230,7 +244,7 @@ Notable changes to WindowManager. The version number lives in `APP_VERSION` in `
   installer has changed so that the helper no longer fits, installing into games is switched off with
   a clear message (and an **Open folder** button for installing by hand) instead of a Python error.
 - Help page *HelixSR*, `tst_helix` (versions, releases, checksums, game detection, paths, system
-  verdicts) and a `HelixConfirmed` flag per game in `windowmanager.json`.
+  verdicts) and a `HelixConfirmed` flag per game in `window-manager.json`.
 
 ### Changed
 - Looking through a game's folder (list, **Check selected game**, **Run with HelixSR**, install and remove)
@@ -244,6 +258,6 @@ Notable changes to WindowManager. The version number lives in `APP_VERSION` in `
   second launcher this way. If a game (this one or another of your games) is running, a dialog offers
   to close it and start the new one. Restart waits for the old process to exit before it launches.
   For a `.bat`/`.cmd` game this works after its first launch: the game exe it started is remembered
-  (`ChildExePath` in `windowmanager.json`), and Kill/Restart use it too.
+  (`ChildExePath` in `window-manager.json`), and Kill/Restart use it too.
 - `CMakeLists.txt` was committed with unresolved merge-conflict markers (two copies of the
   script), so the project could not be configured.

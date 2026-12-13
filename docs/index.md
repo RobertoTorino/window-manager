@@ -5,23 +5,23 @@ hide:
 ---
 
 <div class="wm-hero" markdown>
-<img class="wm-hero__icon" src="assets/icon.png" alt="WindowManager icon">
+<img class="wm-hero__icon" src="assets/icon.png" alt="window-manager icon">
 <div markdown>
 
-# WindowManager
+# window-manager
 
 Tame the windows of games and emulators: true borderless full screen, exact sizes, moving between
 monitors, a picture that fits the monitor to the pixel, a sharper downscaled view, and the PC's display,
 GPU and power settings per game.
 
-[Download](https://github.com/RobertoTorino/WindowManager/releases/latest){ .md-button .md-button--primary }
+[Download](https://github.com/RobertoTorino/window-manager/releases/latest){ .md-button .md-button--primary }
 [First steps](wiki/getting-started.md){ .md-button }
 
 </div>
 </div>
 
 !!! info "Beta"
-    WindowManager is in beta. It runs on Windows 10 and 11, and on Linux for Steam games under Proton
+    window-manager is in beta. It runs on Windows 10 and 11, and on Linux for Steam games under Proton
     (Bazzite, KDE Plasma) with fewer features. Features and layout may still change.
 
 ![The main window](assets/screenshots/main-window.png){ .wm-shot loading=lazy }
@@ -116,7 +116,7 @@ size, a snapshot and Kill.
 ## Get started
 
 1. [Download](wiki/install.md) the newest release and unzip it anywhere.
-2. Start `WindowManager.exe`. Your Steam games are already in the list.
+2. Start `window-manager.exe`. Your Steam games are already in the list.
 3. Pick a game, press **Start**, and let [Fit to monitor](wiki/fit-to-monitor.md) make it fill the screen.
 
 [Download and install](wiki/install.md){ .md-button .md-button--primary }
@@ -140,7 +140,7 @@ size, a snapshot and Kill.
     [adding your account to Performance Log Users](wiki/game-stats.md#adding-your-account-to-performance-log-users).
 
 ??? question "Where does it keep its settings?"
-    Next to `WindowManager.exe`: the games, settings and logs. Nothing goes in the registry. See
+    Next to `window-manager.exe`: the games, settings and logs. Nothing goes in the registry. See
     [Files and settings](wiki/files.md).
 
 ??? question "Something went wrong. Where do I look?"
@@ -149,6 +149,6 @@ size, a snapshot and Kill.
 
 ## License
 
-WindowManager is free software under the [GPL-3.0](https://github.com/RobertoTorino/WindowManager/blob/main/LICENSE).
+window-manager is free software under the [GPL-3.0](https://github.com/RobertoTorino/window-manager/blob/main/LICENSE).
 It is not affiliated with Microsoft, NVIDIA, AMD, Intel, Valve or any game publisher. HelixSR is a separate
 project by its own authors.

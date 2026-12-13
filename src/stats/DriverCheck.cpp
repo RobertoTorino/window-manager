@@ -21,7 +21,7 @@ DriverCheck::DriverCheck(QObject* parent)
 void DriverCheck::get(const QString& url, std::function<void(const QByteArray&, const QString&)> done)
 {
     QNetworkRequest request{QUrl(url)};
-    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("WindowManager/") + APP_VERSION_STR);
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("window-manager/") + APP_VERSION_STR);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setTransferTimeout(20000);
     QNetworkReply* reply = m_net->get(request);

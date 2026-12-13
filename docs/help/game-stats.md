@@ -25,4 +25,4 @@ scaler line at all times. Windows only.
 
 ---
 
-**More in the online wiki:** [Game info overlay](https://robertotorino.github.io/WindowManager/wiki/game-stats/) [GPU and power](https://robertotorino.github.io/WindowManager/wiki/gpu-and-power/)
+**More in the online wiki:** [Game info overlay](https://robertotorino.github.io/window-manager/wiki/game-stats/) [GPU and power](https://robertotorino.github.io/window-manager/wiki/gpu-and-power/)

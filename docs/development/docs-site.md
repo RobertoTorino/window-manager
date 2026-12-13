@@ -2,7 +2,7 @@
 
 This wiki is an [MkDocs](https://www.mkdocs.org/) site with the
 [Material](https://squidfunk.github.io/mkdocs-material/) theme, built from the `docs/` folder and published to
-GitHub Pages at <https://robertotorino.github.io/WindowManager/>.
+GitHub Pages at <https://robertotorino.github.io/window-manager/>.
 
 ## Running it locally
 
@@ -84,11 +84,11 @@ To record it again after the UI changed (build the app first; needs ffmpeg, `win
 pwsh scripts/demo-video/record-demo.ps1 -UpdateDocs
 ```
 
-The script copies the built app to `C:\WMDemo` with its own `windowmanager.json` (your own setup and games are
+The script copies the built app to `C:\WMDemo` with its own `window-manager.json` (your own setup and games are
 not touched or shown), builds the stand-in game (`scripts/demo-video/DemoGame.cs`: a resizable window that
 prints its own size), and plays the tour on the second monitor while ffmpeg records it. It moves the real mouse
 for about a minute: leave the mouse and keyboard alone until it says it is done. Then it adds the title card, a
-caption per step and the end card, and writes `build/demo-video/windowmanager-demo-1080p.mp4` (YouTube) and
+caption per step and the end card, and writes `build/demo-video/window-manager-demo-1080p.mp4` (YouTube) and
 `-720p.mp4` (wiki); `-UpdateDocs` copies the 720p video and the poster here.
 
 - `-EditOnly` redoes only the captions and cards from the last recording (`raw.mp4`, `steps.csv`).

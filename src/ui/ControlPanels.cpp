@@ -3,7 +3,7 @@
 #include "ScaledView.h"
 #include "SnapshotCapture.h"
 #include "Theme.h"
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "window/MonitorHelper.h"
 
 #include <QCheckBox>
@@ -52,7 +52,7 @@ QGridLayout* pageLayout(QWidget* page)
 // StatePanel
 // ---------------------------------------------------------------------------
 
-StatePanel::StatePanel(WindowManagerController* c, QWidget* parent)
+StatePanel::StatePanel(AppController* c, QWidget* parent)
     : ControlPanel(c, parent)
 {
     m_show     = Theme::button("Show", this);
@@ -89,19 +89,19 @@ StatePanel::StatePanel(WindowManagerController* c, QWidget* parent)
     grid->addWidget(group("Extended styles (toggle)", styles, this), 1, 0, 1, 2);
     grid->setRowStretch(2, 1);
 
-    connect(m_show,     &QPushButton::clicked, c, &WindowManagerController::showWindow);
-    connect(m_hide,     &QPushButton::clicked, c, &WindowManagerController::hideWindow);
-    connect(m_minimize, &QPushButton::clicked, c, &WindowManagerController::minimizeWindow);
-    connect(m_maximize, &QPushButton::clicked, c, &WindowManagerController::maximizeWindow);
-    connect(restore,    &QPushButton::clicked, c, &WindowManagerController::restoreWindow);
-    connect(m_windowed,   &QPushButton::clicked, c, &WindowManagerController::setWindowed);
-    connect(m_borderless, &QPushButton::clicked, c, &WindowManagerController::setBorderlessFullscreen);
-    connect(fit,          &QPushButton::clicked, c, &WindowManagerController::fitToScreen);
-    connect(fitMonitor,   &QPushButton::clicked, c, &WindowManagerController::requestFitCheck);
-    connect(m_topmost,    &QPushButton::clicked, c, &WindowManagerController::toggleTopmost);
-    connect(m_toolWindow, &QPushButton::clicked, c, &WindowManagerController::toggleToolWindow);
-    connect(m_layered,    &QPushButton::clicked, c, &WindowManagerController::toggleLayered);
-    connect(m_noActivate, &QPushButton::clicked, c, &WindowManagerController::toggleNoActivate);
+    connect(m_show,     &QPushButton::clicked, c, &AppController::showWindow);
+    connect(m_hide,     &QPushButton::clicked, c, &AppController::hideWindow);
+    connect(m_minimize, &QPushButton::clicked, c, &AppController::minimizeWindow);
+    connect(m_maximize, &QPushButton::clicked, c, &AppController::maximizeWindow);
+    connect(restore,    &QPushButton::clicked, c, &AppController::restoreWindow);
+    connect(m_windowed,   &QPushButton::clicked, c, &AppController::setWindowed);
+    connect(m_borderless, &QPushButton::clicked, c, &AppController::setBorderlessFullscreen);
+    connect(fit,          &QPushButton::clicked, c, &AppController::fitToScreen);
+    connect(fitMonitor,   &QPushButton::clicked, c, &AppController::requestFitCheck);
+    connect(m_topmost,    &QPushButton::clicked, c, &AppController::toggleTopmost);
+    connect(m_toolWindow, &QPushButton::clicked, c, &AppController::toggleToolWindow);
+    connect(m_layered,    &QPushButton::clicked, c, &AppController::toggleLayered);
+    connect(m_noActivate, &QPushButton::clicked, c, &AppController::toggleNoActivate);
 }
 
 void StatePanel::refresh()
@@ -126,7 +126,7 @@ void StatePanel::refresh()
 // PositionPanel
 // ---------------------------------------------------------------------------
 
-PositionPanel::PositionPanel(WindowManagerController* c, QWidget* parent)
+PositionPanel::PositionPanel(AppController* c, QWidget* parent)
     : ControlPanel(c, parent)
 {
     m_step     = spin(1, 500, 1, " px", this);
@@ -209,15 +209,15 @@ PositionPanel::PositionPanel(WindowManagerController* c, QWidget* parent)
         c->applyHorizontalOverscan(m_overscan->value());
         c->applyVerticalOverscan(m_overscan->value());
     });
-    connect(save,  &QPushButton::clicked, c, &WindowManagerController::saveCurrentPosition);
-    connect(apply, &QPushButton::clicked, c, &WindowManagerController::applySavedSettings);
+    connect(save,  &QPushButton::clicked, c, &AppController::saveCurrentPosition);
+    connect(apply, &QPushButton::clicked, c, &AppController::applySavedSettings);
 }
 
 // ---------------------------------------------------------------------------
 // PresetPanel
 // ---------------------------------------------------------------------------
 
-PresetPanel::PresetPanel(WindowManagerController* c, QWidget* parent)
+PresetPanel::PresetPanel(AppController* c, QWidget* parent)
     : ControlPanel(c, parent)
 {
     struct Preset { int w, h; const char* note; };
@@ -257,7 +257,7 @@ PresetPanel::PresetPanel(WindowManagerController* c, QWidget* parent)
 // CapturePanel
 // ---------------------------------------------------------------------------
 
-CapturePanel::CapturePanel(WindowManagerController* c, SnapshotCapture* capture, QWidget* parent)
+CapturePanel::CapturePanel(AppController* c, SnapshotCapture* capture, QWidget* parent)
     : ControlPanel(c, parent)
 {
     auto* count = spin(1, 99, 1, " shots", this);
@@ -291,7 +291,7 @@ CapturePanel::CapturePanel(WindowManagerController* c, SnapshotCapture* capture,
 // DownscalePanel
 // ---------------------------------------------------------------------------
 
-DownscalePanel::DownscalePanel(WindowManagerController* c, ScaledView* view, QWidget* parent)
+DownscalePanel::DownscalePanel(AppController* c, ScaledView* view, QWidget* parent)
     : ControlPanel(c, parent)
     , m_view(view)
 {
@@ -369,8 +369,8 @@ DownscalePanel::DownscalePanel(WindowManagerController* c, ScaledView* view, QWi
 bool DownscalePanel::plan(Supersample::Size& render, Fit::Rect& monitor,
                           int& monitorIndex, quintptr& hwnd)
 {
-    WindowManager::FitMeasurement m;
-    WindowManager::FitRequest request;
+    WindowControl::FitMeasurement m;
+    WindowControl::FitRequest request;
     request.monitorIndex = m_monitor->currentData().toInt();
     if (!m_controller->measureFit(request, m)) {
         m_error = m.error;

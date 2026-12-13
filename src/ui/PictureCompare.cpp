@@ -1,6 +1,6 @@
 #include "PictureCompare.h"
 
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "core/Logger.h"
 #include "magpie/MagpieProcess.h"
 #include "stats/SessionReport.h"
@@ -147,7 +147,7 @@ QImage sideBySide(const QImage &source, const QImage &bilinear, const QImage &sc
 
 } // namespace PictureCompareImage
 
-PictureCompare::PictureCompare(WindowManagerController *controller, QObject *parent)
+PictureCompare::PictureCompare(AppController *controller, QObject *parent)
     : QObject(parent)
     , m_controller(controller)
 {

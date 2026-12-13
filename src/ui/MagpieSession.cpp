@@ -1,6 +1,6 @@
 #include "MagpieSession.h"
 
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "config/AppConfig.h"
 #include "core/Logger.h"
 #include "magpie/MagpieProcess.h"
@@ -41,7 +41,7 @@ QString otherMagpie()
 
 } // namespace
 
-MagpieSession::MagpieSession(WindowManagerController* controller, QObject* parent)
+MagpieSession::MagpieSession(AppController* controller, QObject* parent)
     : QObject(parent)
     , m_controller(controller)
     , m_timer(new QTimer(this))

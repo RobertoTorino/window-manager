@@ -6,9 +6,9 @@ resolution or arrangement is undone after **15 seconds** unless you keep it. Win
 
 **While the game runs:** tick *Use these settings while <game> runs* and choose what to change (*Keep* leaves
 a setting alone). They are applied on **Start** / **Restart**, before the game starts, and undone when it
-closes, on **Restore now**, or when WindowManager closes (after a crash: at the next start).
+closes, on **Restore now**, or when window-manager closes (after a crash: at the next start).
 Games started outside the app are not affected.
 
 ---
 
-**More in the online wiki:** [Display settings](https://robertotorino.github.io/WindowManager/wiki/display-settings/)
+**More in the online wiki:** [Display settings](https://robertotorino.github.io/window-manager/wiki/display-settings/)

@@ -1,13 +1,13 @@
 #include "FocusMonitor.h"
 
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "platform/PlatformBackend.h"
 
 #include <QDir>
 #include <QFileInfo>
 #include <QTimer>
 
-FocusMonitor::FocusMonitor(WindowManagerController *controller, QObject *parent)
+FocusMonitor::FocusMonitor(AppController *controller, QObject *parent)
     : QObject(parent)
     , m_controller(controller)
     , m_timer(new QTimer(this))

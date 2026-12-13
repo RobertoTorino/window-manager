@@ -70,7 +70,7 @@ QString foregroundLine(Owner owner, const QString& exeName, const QString& title
     const QString exe = exeName.isEmpty() ? QString("unknown program") : exeName;
     switch (owner) {
     case Owner::Game:    return QString("Foreground: %1 '%2' (the game)").arg(exe, title);
-    case Owner::ThisApp: return QString("Foreground: WindowManager '%1' (this app)").arg(title);
+    case Owner::ThisApp: return QString("Foreground: window-manager '%1' (this app)").arg(title);
     case Owner::Other:   break;
     }
     return QString("Foreground: %1 (another program)").arg(exe);

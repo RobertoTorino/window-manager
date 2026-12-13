@@ -22,7 +22,7 @@ class DisplayPanel : public ControlPanel
     Q_OBJECT
 
 public:
-    DisplayPanel(WindowManagerController* controller, DisplaySession* session, QWidget* parent = nullptr);
+    DisplayPanel(AppController* controller, DisplaySession* session, QWidget* parent = nullptr);
     void refresh() override;
 
 signals:

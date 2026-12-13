@@ -1,10 +1,10 @@
 # Linux (Bazzite, Steam and Proton)
 
-WindowManager also runs on Linux, for Windows games that run through Steam and Proton. It was built for
+window-manager also runs on Linux, for Windows games that run through Steam and Proton. It was built for
 Bazzite in Desktop Mode (KDE Plasma) and tested there with GOD EATER 3 under Proton. The Linux version is a
 **beta**: it works for the things listed below, but not every feature of the Windows version is there yet.
 
-![WindowManager on Bazzite](../assets/screenshots/linux.png){ .wm-shot loading=lazy }
+![window-manager on Bazzite](../assets/screenshots/linux.png){ .wm-shot loading=lazy }
 
 ## What works
 
@@ -47,14 +47,14 @@ There is no Linux download yet: the releases on GitHub are for Windows. For now 
 inside a container. More detail (Ubuntu, tests) is in [Building and testing](../development/building.md#linux-work-in-progress). On Bazzite, which has no compilers of its own, use `distrobox`:
 
 ```
-git clone https://github.com/RobertoTorino/WindowManager.git && cd WindowManager
+git clone https://github.com/RobertoTorino/window-manager.git && cd window-manager
 distrobox create -n wm-dev -i registry.fedoraproject.org/fedora-toolbox:44
 distrobox enter wm-dev
 sudo dnf install -y cmake ninja-build clang gcc-c++ qt6-qtbase-devel qt6-qtbase-private-devel \
     qt6-qttools-devel libX11-devel libXrandr-devel libXext-devel libxcb-devel xterm git
 cmake -S . -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/linux
-./build/linux/WindowManager
+./build/linux/window-manager
 ```
 
 Start the app from the container in a Desktop Mode session. Its settings, games and logs are kept next to

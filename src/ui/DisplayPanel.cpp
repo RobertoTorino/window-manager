@@ -1,7 +1,7 @@
 #include "DisplayPanel.h"
 
 #include "Theme.h"
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "config/AppConfig.h"
 #include "core/Logger.h"
 #include "display/DisplayBackend.h"
@@ -68,7 +68,7 @@ bool selectData(QComboBox* combo, const QVariant& value)
 
 } // namespace
 
-DisplayPanel::DisplayPanel(WindowManagerController* controller, DisplaySession* session, QWidget* parent)
+DisplayPanel::DisplayPanel(AppController* controller, DisplaySession* session, QWidget* parent)
     : ControlPanel(controller, parent)
     , m_session(session)
     , m_content(new QWidget(this))

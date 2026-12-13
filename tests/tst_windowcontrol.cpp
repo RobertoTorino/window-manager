@@ -4,7 +4,7 @@
 #include "config/AppConfig.h"
 #include "platform/PlatformBackend.h"
 #include "window/MonitorHelper.h"
-#include "window/WindowManager.h"
+#include "window/WindowControl.h"
 
 namespace {
 
@@ -122,7 +122,7 @@ const QString kGame = "C:/games/game.exe";
 
 } // namespace
 
-class TstWindowManager : public QObject
+class TstWindowControl : public QObject
 {
     Q_OBJECT
 
@@ -159,7 +159,7 @@ private slots:
 
     void scanFindsOnlyTargetWindowsLargestVisibleFirst()
     {
-        WindowManager wm;
+        WindowControl wm;
         wm.setTargetExecutable(kGame);
         QVERIFY(wm.scanWindowsForTarget());
 
@@ -173,7 +173,7 @@ private slots:
 
     void refreshKeepsTheChosenWindowAndFollowsChanges()
     {
-        WindowManager wm;
+        WindowControl wm;
         wm.setTargetExecutable(kGame);
         QVERIFY(wm.scanWindowsForTarget());
         QVERIFY(!wm.refreshWindows());                  // nothing changed
@@ -187,7 +187,7 @@ private slots:
 
     void refreshPicksAnotherWindowWhenTheActiveOneCloses()
     {
-        WindowManager wm;
+        WindowControl wm;
         wm.setTargetExecutable(kGame);
         QVERIFY(wm.scanWindowsForTarget());
         QCOMPARE(wm.activeWindow(), quintptr(20));
@@ -202,7 +202,7 @@ private slots:
 
     void scanReportsNoMatch()
     {
-        WindowManager wm;
+        WindowControl wm;
         wm.setTargetExecutable("C:/games/other.exe");
         QVERIFY(!wm.scanWindowsForTarget());
         QCOMPARE(wm.activeWindow(), quintptr(0));
@@ -210,7 +210,7 @@ private slots:
 
     void borderlessFullscreenFillsTheMonitorAndDropsTheFrame()
     {
-        WindowManager wm;
+        WindowControl wm;
         wm.setTargetExecutable(kGame);
         QVERIFY(wm.scanWindowsForTarget());
         QVERIFY(wm.setBorderlessFullscreen());
@@ -222,7 +222,7 @@ private slots:
 
     void moveToMonitorCentresOnTheWorkArea()
     {
-        WindowManager wm;
+        WindowControl wm;
         wm.setTargetExecutable(kGame);
         QVERIFY(wm.scanWindowsForTarget());
         QVERIFY(wm.moveToMonitor(2));
@@ -234,7 +234,7 @@ private slots:
 
     void moveToMissingMonitorFails()
     {
-        WindowManager wm;
+        WindowControl wm;
         wm.setTargetExecutable(kGame);
         QVERIFY(wm.scanWindowsForTarget());
         QVERIFY(!wm.moveToMonitor(3));
@@ -243,7 +243,7 @@ private slots:
 
     void toggleTopmostReportsTheNewState()
     {
-        WindowManager wm;
+        WindowControl wm;
         wm.setTargetExecutable(kGame);
         QVERIFY(wm.scanWindowsForTarget());
         QVERIFY(wm.toggleTopmost());
@@ -254,7 +254,7 @@ private slots:
 
     void unsupportedFlagIsRefusedWithAMessage()
     {
-        WindowManager wm;
+        WindowControl wm;
         wm.setTargetExecutable(kGame);
         QVERIFY(wm.scanWindowsForTarget());
         QVERIFY(!wm.toggleLayered());
@@ -263,7 +263,7 @@ private slots:
 
     void killTerminatesTheGameAndItsChildOnly()
     {
-        WindowManager wm;
+        WindowControl wm;
         wm.setTargetExecutable(kGame);
         QVERIFY(wm.scanWindowsForTarget());
         QVERIFY(wm.killTarget());
@@ -294,5 +294,5 @@ PlatformBackend& nativePlatformBackend()
     qFatal("nativePlatformBackend() called in a test");
 }
 
-QTEST_MAIN(TstWindowManager)
-#include "tst_windowmanager.moc"
+QTEST_MAIN(TstWindowControl)
+#include "tst_windowcontrol.moc"

@@ -24,7 +24,7 @@ void logError(const QString& text) { Logger::instance().error(text.toStdString()
 QNetworkRequest makeRequest(const QUrl& url)
 {
     QNetworkRequest r(url);
-    r.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("WindowManager/") + APP_VERSION_STR);
+    r.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("window-manager/") + APP_VERSION_STR);
     r.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     r.setTransferTimeout(30000);   // no data for 30 s
     return r;

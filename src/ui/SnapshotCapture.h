@@ -4,7 +4,7 @@
 #include <QString>
 
 class QTimer;
-class WindowManagerController;
+class AppController;
 
 /** Screenshots of the active window, optionally as a rapid burst. */
 class SnapshotCapture : public QObject
@@ -12,7 +12,7 @@ class SnapshotCapture : public QObject
     Q_OBJECT
 
 public:
-    explicit SnapshotCapture(WindowManagerController* controller, QObject* parent = nullptr);
+    explicit SnapshotCapture(AppController* controller, QObject* parent = nullptr);
 
     bool isRunning() const { return m_remaining > 0; }
 
@@ -28,7 +28,7 @@ private:
     void onTick();
     void finish();
 
-    WindowManagerController* m_controller;
+    AppController* m_controller;
     QTimer*  m_timer;
     int      m_remaining{0};
     int      m_saved{0};

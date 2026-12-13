@@ -20,7 +20,7 @@ GameOverlay::GameOverlay()
                            | Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput)
 {
     setObjectName("gameOverlay");
-    setWindowTitle("WindowManager game info");
+    setWindowTitle("window-manager game info");
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_ShowWithoutActivating);   // the game keeps the keyboard
     setAttribute(Qt::WA_TransparentForMouseEvents);

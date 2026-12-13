@@ -26,7 +26,7 @@ class GpuPanel : public ControlPanel
     Q_OBJECT
 
 public:
-    explicit GpuPanel(WindowManagerController* controller, QWidget* parent = nullptr);
+    explicit GpuPanel(AppController* controller, QWidget* parent = nullptr);
     void refresh() override;
 
     // From StatsMonitor::statsUpdated.

@@ -1,5 +1,5 @@
 # Builds the MkDocs site (mkdocs.yml, docs/) and publishes it to GitHub Pages:
-# https://robertotorino.github.io/WindowManager/
+# https://robertotorino.github.io/window-manager/
 # One-time setup: Settings > Pages > Build and deployment > Source: "GitHub Actions".
 name: Docs
 

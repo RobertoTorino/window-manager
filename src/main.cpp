@@ -22,7 +22,7 @@ static QString instanceKey()
 {
     const QString user = qEnvironmentVariable("USERNAME", qEnvironmentVariable("USER"));
     const QByteArray dir = QDir(QCoreApplication::applicationDirPath()).canonicalPath().toLower().toUtf8();
-    return "WindowManager-" + user + "-"
+    return "window-manager-" + user + "-"
            + QString::fromLatin1(QCryptographicHash::hash(dir, QCryptographicHash::Sha1).toHex().left(12));
 }
 
@@ -54,7 +54,7 @@ int main(int argc, char *argv[])
     // argv[0], which may be relative or just a bare name.
     Logger::instance().setLogFile(
         std::filesystem::path(QCoreApplication::applicationDirPath().toStdU16String())
-        / "windowmanager.log");
+        / "window-manager.log");
     qInstallMessageHandler(qtMessageHandler);
 
     const QString key = instanceKey();
@@ -67,7 +67,7 @@ int main(int argc, char *argv[])
 #endif
             running.write("show\n");
             running.waitForBytesWritten(500);
-            Logger::instance().info("WindowManager is already running: brought it to the front", "main");
+            Logger::instance().info("window-manager is already running: brought it to the front", "main");
             return 0;
         }
     }
@@ -75,10 +75,10 @@ int main(int argc, char *argv[])
     QLocalServer instances;
     instances.listen(key);
 
-    Logger::instance().info("=== WindowManager started ===", "main");
+    Logger::instance().info("=== window-manager started ===", "main");
 
-    QApplication::setApplicationName("WindowManager");
-    QApplication::setOrganizationName("WindowManager");
+    QApplication::setApplicationName("window-manager");
+    QApplication::setOrganizationName("window-manager");
     Theme::apply(app);
 
     MainWindow window;
@@ -91,7 +91,7 @@ int main(int argc, char *argv[])
     });
 
     const int result = app.exec();
-    Logger::instance().info("=== WindowManager exiting (code " +
+    Logger::instance().info("=== window-manager exiting (code " +
                             std::to_string(result) + ") ===", "main");
     return result;
 }

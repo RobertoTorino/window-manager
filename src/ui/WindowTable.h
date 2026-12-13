@@ -4,7 +4,7 @@
 
 #include <QTableWidget>
 
-#include "window/WindowManager.h"
+#include "window/WindowControl.h"
 
 /** Table of top-level windows belonging to the target executable. */
 class WindowTable : public QTableWidget
@@ -15,7 +15,7 @@ public:
     explicit WindowTable(QWidget* parent = nullptr);
 
     // Repopulates the table and highlights activeHwnd. Never emits windowChosen.
-    void setWindows(const std::vector<WindowManager::WindowInfo>& windows, quintptr activeHwnd);
+    void setWindows(const std::vector<WindowControl::WindowInfo>& windows, quintptr activeHwnd);
 
     // Text shown in the centre while the table has no rows.
     void setEmptyMessage(const QString& text);

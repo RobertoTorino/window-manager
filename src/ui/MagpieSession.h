@@ -7,7 +7,7 @@
 #include "magpie/MagpieConfig.h"
 
 class QTimer;
-class WindowManagerController;
+class AppController;
 
 /**
  * Magpie for a game the app starts (the game's setting on the Magpie tab): once the game's window
@@ -25,7 +25,7 @@ class MagpieSession : public QObject
     Q_OBJECT
 
 public:
-    explicit MagpieSession(WindowManagerController* controller, QObject* parent = nullptr);
+    explicit MagpieSession(AppController* controller, QObject* parent = nullptr);
 
     // A game is being started: arms the session when the game uses Magpie, else ends a running one.
     void gameStarting(const QString& exePath);
@@ -46,7 +46,7 @@ private:
     void stopMagpie(const QString& why);
     void end(const QString& text, bool warn);
 
-    WindowManagerController* m_controller;
+    AppController* m_controller;
     QTimer* m_timer;
     State   m_state{State::Idle};
     QString m_exe;                // the game as the app starts it

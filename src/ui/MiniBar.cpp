@@ -17,14 +17,14 @@ MiniBar::MiniBar()
     setObjectName("miniBar");
     setAttribute(Qt::WA_StyledBackground);
     setAttribute(Qt::WA_ShowWithoutActivating);   // the game keeps the keyboard
-    setWindowTitle("WindowManager");
-    setToolTip("Drag to move. Double-click to open WindowManager.");
+    setWindowTitle("window-manager");
+    setToolTip("Drag to move. Double-click to open window-manager.");
 
     auto *icon = new QLabel(this);
     icon->setPixmap(QIcon(":/window-manager-icon.png").pixmap(16, 16));
     m_game = new QLabel(this);
     m_game->setObjectName("miniGame");
-    auto *open = Theme::button("Open", this, nullptr, "Open WindowManager");
+    auto *open = Theme::button("Open", this, nullptr, "Open window-manager");
     open->setFocusPolicy(Qt::NoFocus);
 
     auto *h = new QHBoxLayout(this);
@@ -60,7 +60,7 @@ void MiniBar::mouseDoubleClickEvent(QMouseEvent *event)
 void MiniBar::contextMenuEvent(QContextMenuEvent *event)
 {
     QMenu menu(this);
-    menu.addAction("&Open WindowManager", this, &MiniBar::restoreRequested);
+    menu.addAction("&Open window-manager", this, &MiniBar::restoreRequested);
     menu.addAction("&Focus the game", this, &MiniBar::focusGameRequested);
     menu.addSeparator();
     menu.addAction("E&xit", this, &MiniBar::exitRequested);

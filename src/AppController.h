@@ -6,22 +6,22 @@
 #include <QTimer>
 
 #include "window/FitCalculator.h"
-#include "window/WindowManager.h"
+#include "window/WindowControl.h"
 #include "window/WindowStabilizer.h"
 
-class WindowManagerController : public QObject
+class AppController : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit WindowManagerController(QObject *parent = nullptr);
+    explicit AppController(QObject *parent = nullptr);
 
     QString statusText() const;
     QString targetExecutable() const;
     bool stabilizerEnabled() const;
     quintptr activeWindow() const;
     qint64 activeWindowPid() const;   // the game's process; 0: no window chosen
-    const std::vector<WindowManager::WindowInfo>& scannedWindows() const;
+    const std::vector<WindowControl::WindowInfo>& scannedWindows() const;
         int activeWindowMonitorIndex() const;
 
     // Current extended-style toggles for the active window
@@ -46,8 +46,8 @@ public:
     // check that fires fitProposed() once the game's window has settled.
     bool fitCheckEnabled() const { return m_fitCheckEnabled; }
     void setFitCheckEnabled(bool enabled);
-    bool measureFit(const WindowManager::FitRequest& request, WindowManager::FitMeasurement& out);
-    void applyFit(const WindowManager::FitRequest& request);
+    bool measureFit(const WindowControl::FitRequest& request, WindowControl::FitMeasurement& out);
+    void applyFit(const WindowControl::FitRequest& request);
 
 public slots:
     void requestFitCheck();   // propose a fit now for the current window
@@ -91,8 +91,8 @@ public slots:
     // Process control
     bool launchTarget();
     void killTarget();
-    bool isTargetRunning() const { return m_windowManager.isTargetRunning(); }
-    static bool isRunning(const QString& exePath) { return WindowManager::isExeRunning(exePath); }
+    bool isTargetRunning() const { return m_windowControl.isTargetRunning(); }
+    static bool isRunning(const QString& exePath) { return WindowControl::isExeRunning(exePath); }
         void focusTarget();
 
     // Resolution + display mode combos
@@ -122,7 +122,7 @@ private:
     // Re-syncs the stabilizer on success, then publishes "okMsg"/"failMsg".
     void finish(bool ok, const char* okMsg, const char* failMsg);
 
-    WindowManager m_windowManager;
+    WindowControl m_windowControl;
     WindowStabilizer m_stabilizer;
     QString m_statusText;
 

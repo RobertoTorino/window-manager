@@ -12,6 +12,7 @@ public:
     bool supported() const override { return false; }
     std::vector<Stats::Adapter> adapters() override { return {}; }
     Stats::RawSample sample(qint64) override { return {}; }
+    Stats::SystemInfo systemInfo() override { return {}; }
     void shutdown() override {}
 
     bool gpuPreferenceSupported() const override { return false; }

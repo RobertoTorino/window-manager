@@ -14,19 +14,54 @@ recorded too, in grey, but they are not setups to compare.
 ![Reports: a session](../assets/screenshots/reports-session.png){ .wm-shot loading=lazy }
 
 - **Game**: the games with recorded sessions.
+- **Played on**: a label of your own for where you play ("Laptop, on the TV"). It is written into the
+  sessions recorded from then on, so you can tell them apart later. Leave it empty for none.
 - **Left**: the sessions, newest first (start, time played, average FPS and GPU, the setups used). Pick one
-  to see it over time.
+  to see it over time. **Ctrl+click a second one** to compare the two (see *Details*).
 - **Session**: the picked session over time. Above, the **FPS** (solid) and the 1 % low (dotted); below,
   the game's **GPU %** (solid) and **Magpie's own GPU %** (dashed). The line takes the colour of the setup
   at that moment. Hover for the values at that second.
 - **Setups**: the game's setups over all its sessions, one row each: average FPS, 1 % low, GPU (the game's
   plus Magpie's, written as `29 + 6`) and how long it was recorded. A setup keeps its colour in every view.
 - **Pictures**: the picture comparisons (below).
+- **Details**: the picked session line by line (below).
 - **Larger view** opens the same in a window of its own; **Open folder** shows the files.
 
 ![Reports: setups compared](../assets/screenshots/reports-setups.png){ .wm-shot loading=lazy }
 
 Sessions shorter than 10 seconds are not kept. Seconds without a game window (loading, closing) are left out.
+
+## Details and comparing two sessions
+
+**Details** lists everything the summary of the picked session holds:
+
+- **Frame times** over the whole session: the median, the 95 %, 99 % and 99.9 % marks (99 % of the frames
+  took no longer than this), the slowest frame, and the **1 % low** and **0.1 % low** (the frame rate of the
+  slowest 1 % and 0.1 % of the frames). The lows and the high marks show stutter that an average FPS hides.
+  Pauses of a second and more (loading, a paused game) are not counted as frames.
+- GPU, CPU, RAM and video memory: average and peak.
+- **The machine**: the card the game rendered on and its driver version, the processor, the installed
+  memory, the Windows version and the app version.
+- **Game window**: its size and place on the desktop, the monitor it was on and its mode (*windowed*,
+  *maximized*, *borderless full screen*, or *downscaled view* with the view's scale):
+  `1920 × 1080 at 0, -1080 on monitor 2, borderless full screen`. If the window changed during the session,
+  the line shows the state it was in the longest and how many others there were; the summary file has them
+  all, each with its seconds.
+- **Monitor**: resolution and refresh rate, Windows' **scale** and whether **HDR** was on, off or not
+  supported: `1920 × 1080 · 60 Hz, scale 125 %, HDR off`.
+- **Graphics setting**: what Windows was told for this game when the session started (*Let Windows decide*,
+  *Power saving*, *High performance*; GPU & Power tab). Compare it with *Rendered on*.
+- **Power**: the power plan and Windows 11's power mode at the start, and whether the session ran on mains
+  power or on battery (`Balanced, Best performance, on battery 25 % of the time`).
+- **Warnings**, each with how long it was shown: `On battery (2 min 5 s)`.
+- **What you did in the app** during the session, with the time since the start: `At 1:04  Borderless 1080P
+  (Mon 1)`. Handy to see what a change did to the FPS in the *Session* view.
+
+Pick **two sessions** (click one, Ctrl+click the other) and Details puts them side by side, the older one
+first, with the **change** of the newer against the older: green where it is better (more FPS, shorter frame
+times), red where it is worse, plain where more is not better or worse (GPU %, memory).
+
+Sessions recorded by an earlier version have no frame times, machine or actions: those lines show `-`.
 
 ## Picture comparison
 
@@ -73,9 +108,9 @@ Everything is in `reports/` next to the program, one folder per game:
 | File | What it holds |
 |---|---|
 | `<start>-samples.csv` | One row a second: time, FPS, 1 % low, CPU, GPU, Magpie's GPU, RAM, VRAM (MB), setup, scale %, on battery. Written while the game runs, so a crash keeps it. |
-| `<start>.json` | The session's summary (`schemaVersion` 1): game, exe name, Steam AppID, start / end, app version, GPU, monitor, warnings, and per setup the averages and peaks. |
+| `<start>.json` | The session's summary (`schemaVersion` 2): game, exe name, Steam AppID, start / end, app version, the *Played on* label, GPU, monitor (with `monitorScalePercent` and `hdr`), `gpuSetting`, `power` (plan, mode, seconds on battery), `windows` (each state of the game's window: monitor, position, size, mode, seconds), the machine (`system`: processor, threads, memory, Windows version, graphics driver), frame times (`frames`: count, average, percentiles, slowest, 1 % and 0.1 % low), warnings with their seconds, the actions in the app, and per setup the averages and peaks. |
 | `compare-<time>.json`, `.png` | A picture comparison: sizes, the three sharpness scores, the gain, and the side-by-side image; `-game.png`, `-bilinear.png`, `-scaled.png` are the full shots. |
-| `reports/sessions.csv` | One row per session of every game: for a spreadsheet. |
+| `reports/sessions.csv` | One row per session of every game: for a spreadsheet. A file written by an earlier version (other columns) is kept as `sessions_old.csv`. |
 
 No private data is stored: the game's name and exe file name only, no user names, folders, PC name or
-serial numbers.
+serial numbers. The *Played on* label is whatever you type.

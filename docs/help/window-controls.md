@@ -22,4 +22,4 @@ itself; **Scan** reads it again and picks the best window.
 
 ---
 
-**More in the online wiki:** [Window controls](https://robertotorino.github.io/WindowManager/wiki/window-controls/) [The main window](https://robertotorino.github.io/WindowManager/wiki/the-window/)
+**More in the online wiki:** [Window controls](https://robertotorino.github.io/window-manager/wiki/window-controls/) [The main window](https://robertotorino.github.io/window-manager/wiki/the-window/)

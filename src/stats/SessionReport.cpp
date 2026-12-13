@@ -107,6 +107,12 @@ void put(QJsonObject& o, const char* key, double v)
         o[key] = std::round(v * 10) / 10;
 }
 
+void put2(QJsonObject& o, const char* key, double v)   // two decimals: frame times
+{
+    if (v >= 0)
+        o[key] = std::round(v * 100) / 100;
+}
+
 double take(const QJsonObject& o, const char* key)
 {
     return o.contains(key) ? o[key].toDouble(-1) : -1;
@@ -244,6 +250,7 @@ Segment overallOf(const std::vector<Sample>& samples)
 
 Session summarize(Session meta, const std::vector<Sample>& samples)
 {
+    meta.batterySeconds = int(std::count_if(samples.begin(), samples.end(), [](const Sample& s) { return s.onBattery; }));
     meta.segments = segmentsOf(samples);
     meta.overall = overallOf(samples);
     return meta;
@@ -263,8 +270,60 @@ QJsonObject toJson(const Session& s)
     o["appVersion"] = s.appVersion;
     o["gpu"] = s.gpuName;
     o["monitor"] = s.monitor;
+    if (s.monitorScale > 0)
+        o["monitorScalePercent"] = s.monitorScale;
+    if (!s.hdr.isEmpty())
+        o["hdr"] = s.hdr;
+    if (!s.gpuSetting.isEmpty())
+        o["gpuSetting"] = s.gpuSetting;
+    QJsonObject power;
+    if (!s.powerPlan.isEmpty())
+        power["plan"] = s.powerPlan;
+    if (!s.powerMode.isEmpty())
+        power["mode"] = s.powerMode;
+    power["batterySeconds"] = s.batterySeconds;
+    o["power"] = power;
     o["samplesFile"] = s.samplesFile;
-    o["warnings"] = QJsonArray::fromStringList(s.warnings);
+    if (!s.place.isEmpty())
+        o["place"] = s.place;
+
+    QJsonObject system;
+    if (!s.system.cpu.isEmpty())
+        system["cpu"] = s.system.cpu;
+    if (s.system.threads > 0)
+        system["threads"] = s.system.threads;
+    put(system, "ramMb", s.system.ramMb);
+    if (!s.system.os.isEmpty())
+        system["os"] = s.system.os;
+    if (!s.system.gpuDriver.isEmpty())
+        system["gpuDriver"] = s.system.gpuDriver;
+    o["system"] = system;
+
+    QJsonObject frames;
+    frames["count"] = s.frames.frames;
+    put2(frames, "avgMs", s.frames.avgMs);
+    put2(frames, "p50Ms", s.frames.p50Ms);
+    put2(frames, "p95Ms", s.frames.p95Ms);
+    put2(frames, "p99Ms", s.frames.p99Ms);
+    put2(frames, "p999Ms", s.frames.p999Ms);
+    put2(frames, "worstMs", s.frames.worstMs);
+    put(frames, "fps1Low", s.frames.low1Fps);
+    put(frames, "fps01Low", s.frames.low01Fps);
+    o["frames"] = frames;
+
+    QJsonArray warnings;
+    for (const Warned& w : s.warnings)
+        warnings.append(QJsonObject{{"text", w.text}, {"seconds", w.seconds}});
+    o["warnings"] = warnings;
+    QJsonArray actions;
+    for (const Action& a : s.actions)
+        actions.append(QJsonObject{{"t", a.t}, {"text", a.text}});
+    o["actions"] = actions;
+    QJsonArray windows;
+    for (const GameWindow& w : s.windows)
+        windows.append(QJsonObject{{"monitor", w.monitor}, {"x", w.x}, {"y", w.y}, {"width", w.w}, {"height", w.h},
+                                   {"mode", w.mode}, {"seconds", w.seconds}});
+    o["windows"] = windows;
     QJsonArray segments;
     for (const Segment& seg : s.segments)
         segments.append(toJson(seg));
@@ -286,9 +345,44 @@ std::optional<Session> sessionFromJson(const QJsonObject& o)
     s.appVersion = o["appVersion"].toString();
     s.gpuName = o["gpu"].toString();
     s.monitor = o["monitor"].toString();
+    s.monitorScale = o["monitorScalePercent"].toInt();
+    s.hdr = o["hdr"].toString();
+    s.gpuSetting = o["gpuSetting"].toString();
+    const QJsonObject power = o["power"].toObject();
+    s.powerPlan = power["plan"].toString();
+    s.powerMode = power["mode"].toString();
+    s.batterySeconds = power["batterySeconds"].toInt();
     s.samplesFile = o["samplesFile"].toString();
-    for (const auto& w : o["warnings"].toArray())
-        s.warnings << w.toString();
+    s.place = o["place"].toString();
+    const QJsonObject system = o["system"].toObject();
+    s.system.cpu = system["cpu"].toString();
+    s.system.threads = system["threads"].toInt();
+    s.system.ramMb = take(system, "ramMb");
+    s.system.os = system["os"].toString();
+    s.system.gpuDriver = system["gpuDriver"].toString();
+    const QJsonObject frames = o["frames"].toObject();
+    s.frames.frames = frames["count"].toInteger();
+    s.frames.avgMs = take(frames, "avgMs");
+    s.frames.p50Ms = take(frames, "p50Ms");
+    s.frames.p95Ms = take(frames, "p95Ms");
+    s.frames.p99Ms = take(frames, "p99Ms");
+    s.frames.p999Ms = take(frames, "p999Ms");
+    s.frames.worstMs = take(frames, "worstMs");
+    s.frames.low1Fps = take(frames, "fps1Low");
+    s.frames.low01Fps = take(frames, "fps01Low");
+    for (const auto& w : o["warnings"].toArray()) {
+        if (w.isString())   // schema 1: the text only
+            s.warnings.push_back({w.toString(), 0});
+        else
+            s.warnings.push_back({w.toObject()["text"].toString(), w.toObject()["seconds"].toInt()});
+    }
+    for (const auto& a : o["actions"].toArray())
+        s.actions.push_back({a.toObject()["t"].toInt(), a.toObject()["text"].toString()});
+    for (const auto& v : o["windows"].toArray()) {
+        const QJsonObject w = v.toObject();
+        s.windows.push_back({w["monitor"].toInt(), w["x"].toInt(), w["y"].toInt(), w["width"].toInt(),
+                             w["height"].toInt(), w["mode"].toString(), w["seconds"].toInt()});
+    }
     for (const auto& seg : o["setups"].toArray())
         s.segments.push_back(segmentFromJson(seg.toObject()));
     s.overall = segmentFromJson(o["overall"].toObject());
@@ -298,7 +392,7 @@ std::optional<Session> sessionFromJson(const QJsonObject& o)
 QString sessionsHeader()
 {
     return "start,end,game,exe,seconds,setups,fps_avg,fps_1low_avg,gpu_avg,magpie_gpu_avg,cpu_avg,ram_peak_mb,"
-           "vram_peak_mb,gpu";
+           "vram_peak_mb,gpu,place,fps_01low,frame_p99_ms";
 }
 
 QString sessionsCsvLine(const Session& s)
@@ -310,8 +404,186 @@ QString sessionsCsvLine(const Session& s)
     return QStringList{s.start.toString(Qt::ISODate), s.end.toString(Qt::ISODate), quoted(s.game),
                        quoted(s.exeName), QString::number(s.start.secsTo(s.end)), quoted(setups.join(" | ")),
                        number(o.fpsAvg), number(o.low1Avg), number(o.gpuAvg), number(o.magpieGpuAvg),
-                       number(o.cpuAvg), number(o.ramPeakMb), number(o.vramPeakMb), quoted(s.gpuName)}
+                       number(o.cpuAvg), number(o.ramPeakMb), number(o.vramPeakMb), quoted(s.gpuName),
+                       quoted(s.place), number(s.frames.low01Fps), number(s.frames.p99Ms)}
         .join(',');
+}
+
+FrameStats frameStats(std::vector<float> frameMs)
+{
+    FrameStats out;
+    frameMs.erase(std::remove_if(frameMs.begin(), frameMs.end(), [](float f) { return !(f > 0); }), frameMs.end());
+    if (frameMs.empty())
+        return out;
+    std::sort(frameMs.begin(), frameMs.end());
+    const size_t n = frameMs.size();
+    double sum = 0;
+    for (float f : frameMs)
+        sum += f;
+    // nearest rank: the smallest frame time that at least p of the frames stay under
+    const auto percentile = [&](double p) {
+        const size_t rank = size_t(std::ceil(p * double(n) - 1e-9));   // 0.999 * 1000 must stay 999
+        return double(frameMs[std::clamp<size_t>(rank, 1, n) - 1]);
+    };
+    // as Stats::frameRate: the frame rate over the slowest share of the frames (at least one)
+    const auto low = [&](size_t divisor) {
+        const size_t slowest = std::max<size_t>(1, n / divisor);
+        double slowSum = 0;
+        for (size_t i = n - slowest; i < n; ++i)
+            slowSum += frameMs[i];
+        return 1000.0 * double(slowest) / slowSum;
+    };
+    out.frames = qint64(n);
+    out.avgMs = sum / double(n);
+    out.p50Ms = percentile(0.50);
+    out.p95Ms = percentile(0.95);
+    out.p99Ms = percentile(0.99);
+    out.p999Ms = percentile(0.999);
+    out.worstMs = frameMs.back();
+    out.low1Fps = low(100);
+    out.low01Fps = low(1000);
+    return out;
+}
+
+QString windowMode(bool fullScreen, bool maximized, bool downscaledView, int viewPercent)
+{
+    if (downscaledView)
+        return viewPercent > 0 ? QString("Downscaled view %1 %").arg(viewPercent) : QString("Downscaled view");
+    return fullScreen ? "Borderless full screen" : maximized ? "Maximized" : "Windowed";
+}
+
+void countWindow(std::vector<GameWindow>& windows, GameWindow now)
+{
+    const auto it = std::find_if(windows.begin(), windows.end(), [&](const GameWindow& w) { return w.sameAs(now); });
+    if (it != windows.end()) {
+        ++it->seconds;
+    } else if (int(windows.size()) < kMaxWindows) {
+        now.seconds = 1;
+        windows.push_back(now);
+    }
+}
+
+QString windowText(const GameWindow& w)
+{
+    QString text = QString::number(w.w) + kTimes + QString::number(w.h) + QString(" at %1, %2").arg(w.x).arg(w.y);
+    if (w.monitor > 0)
+        text += QString(" on monitor %1").arg(w.monitor);
+    if (!w.mode.isEmpty())
+        text += ", " + w.mode.left(1).toLower() + w.mode.mid(1);
+    return text;
+}
+
+QString duration(qint64 seconds)
+{
+    seconds = std::max<qint64>(0, seconds);
+    if (seconds >= 3600)
+        return QString("%1 h %2 min").arg(seconds / 3600).arg(seconds % 3600 / 60);
+    if (seconds >= 60)
+        return seconds % 60 ? QString("%1 min %2 s").arg(seconds / 60).arg(seconds % 60)
+                            : QString("%1 min").arg(seconds / 60);
+    return QString("%1 s").arg(seconds);
+}
+
+std::vector<Row> detailRows(const Session& s)
+{
+    const QString none = "-";
+    const auto text = [&](const QString& t) { return t.isEmpty() ? none : t; };
+    // a measured value: its text with the unit, the number to compare, and which way is better
+    const auto value = [&](const QString& label, double v, const QString& unit, int decimals, int better) {
+        return Row{label, v < 0 ? none : QString::number(v, 'f', decimals) + unit, v, better};
+    };
+    QStringList setups;
+    for (const Segment& seg : s.segments)
+        setups << seg.setup;
+    QStringList warnings;
+    for (const Warned& w : s.warnings)
+        warnings << (w.seconds > 0 ? w.text + " (" + duration(w.seconds) + ")" : w.text);
+    const qint64 played = s.start.isValid() && s.end.isValid() ? s.start.secsTo(s.end) : -1;
+    const Segment& o = s.overall;
+    const FrameStats& f = s.frames;
+
+    // the window as it was the longest (the first of those), and how many other states there were
+    QString window;
+    if (!s.windows.empty()) {
+        const auto longest = std::max_element(s.windows.begin(), s.windows.end(),
+                                              [](const GameWindow& a, const GameWindow& b) { return a.seconds < b.seconds; });
+        window = windowText(*longest);
+        if (s.windows.size() > 1)
+            window += QString(" (%1 of the time, %2 other)").arg(duration(longest->seconds)).arg(s.windows.size() - 1);
+    }
+
+    QStringList monitor;
+    if (!s.monitor.isEmpty())
+        monitor << s.monitor;
+    if (s.monitorScale > 0)
+        monitor << QString("scale %1 %").arg(s.monitorScale);
+    if (!s.hdr.isEmpty())
+        monitor << "HDR " + s.hdr;
+    // the plan and the mode, and how much of the session ran on battery (known from the samples)
+    QStringList power;
+    if (!s.powerPlan.isEmpty())
+        power << s.powerPlan;
+    if (!s.powerMode.isEmpty())
+        power << s.powerMode;
+    if (o.seconds > 0) {
+        const int share = int(std::lround(100.0 * s.batterySeconds / o.seconds));
+        power << (s.batterySeconds == 0 ? QString("on mains power")
+                  : share >= 100        ? QString("on battery")
+                                        : QString("on battery %1 % of the time").arg(std::max(1, share)));
+    }
+
+    return {
+        {"Started", text(s.start.toString("yyyy-MM-dd HH:mm"))},
+        {"Played", played < 0 ? none : duration(played)},
+        {"Played on", text(s.place)},
+        {"Setups", text(setups.join(", "))},
+        value("Average FPS", o.fpsAvg, {}, 1, +1),
+        value("1 % low", f.low1Fps >= 0 ? f.low1Fps : o.low1Avg, " FPS", 1, +1),
+        value("0.1 % low", f.low01Fps, " FPS", 1, +1),
+        value("Frame time, median", f.p50Ms, " ms", 2, -1),
+        value("Frame time, 95 %", f.p95Ms, " ms", 2, -1),
+        value("Frame time, 99 %", f.p99Ms, " ms", 2, -1),
+        value("Frame time, 99.9 %", f.p999Ms, " ms", 2, -1),
+        value("Slowest frame", f.worstMs, " ms", 1, -1),
+        value("GPU, average", o.gpuAvg, " %", 0, 0),
+        value("GPU, peak", o.gpuPeak, " %", 0, 0),
+        value("Magpie's GPU, average", o.magpieGpuAvg, " %", 0, 0),
+        value("CPU, average", o.cpuAvg, " %", 0, 0),
+        value("CPU, peak", o.cpuPeak, " %", 0, 0),
+        value("RAM, peak", o.ramPeakMb, " MB", 0, 0),
+        value("Video memory, peak", o.vramPeakMb, " MB", 0, 0),
+        {"Rendered on", text(s.gpuName)},
+        {"Graphics driver", text(s.system.gpuDriver)},
+        {"Game window", text(window)},
+        {"Monitor", text(monitor.join(", "))},
+        {"Graphics setting", text(s.gpuSetting)},
+        {"Power", text(power.join(", "))},
+        {"Processor", s.system.cpu.isEmpty() ? none
+                      : s.system.threads > 0 ? QString("%1 (%2 threads)").arg(s.system.cpu).arg(s.system.threads)
+                                             : s.system.cpu},
+        value("Memory", s.system.ramMb < 0 ? -1 : s.system.ramMb / 1024, " GB", 1, 0),
+        {"System", text(s.system.os)},
+        {"App version", text(s.appVersion)},
+        {"Warnings", warnings.isEmpty() ? QString("none") : warnings.join("; ")},
+    };
+}
+
+std::vector<CompareRow> compareSessions(const Session& a, const Session& b)
+{
+    const std::vector<Row> ra = detailRows(a), rb = detailRows(b);
+    std::vector<CompareRow> out;
+    for (size_t i = 0; i < ra.size() && i < rb.size(); ++i) {
+        CompareRow row{ra[i].label, ra[i].value, rb[i].value, {}, 0};
+        if (ra[i].number > 0 && rb[i].number >= 0) {
+            const double percent = (rb[i].number / ra[i].number - 1) * 100;
+            const int rounded = int(std::lround(percent));
+            row.change = rounded == 0 ? QString("same") : QString("%1%2 %").arg(rounded > 0 ? "+" : "").arg(rounded);
+            if (rounded != 0)
+                row.verdict = ra[i].better * (rounded > 0 ? 1 : -1);
+        }
+        out.push_back(row);
+    }
+    return out;
 }
 
 QString folderName(const QString& game)

@@ -14,4 +14,4 @@ NVIDIA's DLSS network as compute shaders, so it works on AMD GPUs (RDNA 1 and ne
 
 ---
 
-**More in the online wiki:** [HelixSR](https://robertotorino.github.io/WindowManager/wiki/helixsr/)
+**More in the online wiki:** [HelixSR](https://robertotorino.github.io/window-manager/wiki/helixsr/)

@@ -56,7 +56,7 @@ processes (`explorer.exe`, `cmd.exe`, browsers, ...) are never terminated.
 
 ## What is remembered per game
 
-Everything is stored in `windowmanager.json` next to the program: the game list, the last
+Everything is stored in `window-manager.json` next to the program: the game list, the last
 selected game and each game's saved window position. Screenshots go to
 `snapshots/<game id>/`, and each game has its own log. See
 [Logs and troubleshooting](logs-and-troubleshooting.md).

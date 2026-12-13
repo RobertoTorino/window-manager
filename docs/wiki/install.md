@@ -2,11 +2,11 @@
 
 ## Windows
 
-1. Open the [latest release](https://github.com/RobertoTorino/WindowManager/releases/latest) on GitHub and
-   download `WindowManager-<version>.zip`.
-2. Unzip it into a folder of its own, for example `C:\Tools\WindowManager`. Pick a folder you can write to:
+1. Open the [latest release](https://github.com/RobertoTorino/window-manager/releases/latest) on GitHub and
+   download `window-manager-<version>.zip`.
+2. Unzip it into a folder of its own, for example `C:\Tools\window-manager`. Pick a folder you can write to:
    the app keeps its settings, logs and snapshots next to the program (see [Files and settings](files.md)).
-3. Start `WindowManager.exe`.
+3. Start `window-manager.exe`.
 
 Each release also has a `.sha256` file with the exe's checksum, and a build provenance record from GitHub.
 There is no installer and nothing goes in the registry. To remove the app, close it and delete the folder.

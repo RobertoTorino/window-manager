@@ -14,4 +14,4 @@ Fitting changes only the window, not the game's render resolution.
 
 ---
 
-**More in the online wiki:** [Fit to monitor](https://robertotorino.github.io/WindowManager/wiki/fit-to-monitor/)
+**More in the online wiki:** [Fit to monitor](https://robertotorino.github.io/window-manager/wiki/fit-to-monitor/)

@@ -6,7 +6,7 @@
 #include <QString>
 
 class QTimer;
-class WindowManagerController;
+class AppController;
 
 /**
  * Follows who has the keyboard while a game runs: the game, this app or another program
@@ -18,7 +18,7 @@ class FocusMonitor : public QObject
     Q_OBJECT
 
 public:
-    explicit FocusMonitor(WindowManagerController *controller, QObject *parent = nullptr);
+    explicit FocusMonitor(AppController *controller, QObject *parent = nullptr);
 
     FocusSwitch::Owner owner() const { return m_owner; }
     QString foregroundName() const { return m_lastName; }   // the foreground program's file name; empty: none
@@ -29,7 +29,7 @@ signals:
 private:
     void poll();
 
-    WindowManagerController *m_controller;
+    AppController *m_controller;
     QTimer *m_timer;
     FocusSwitch::Owner m_owner{FocusSwitch::Owner::None};
     qint64 m_lastPid{0};          // the foreground process last time and the game then ...

@@ -7,10 +7,10 @@
 /** Version, build number and build date, for the window title and the About box. */
 namespace BuildInfo {
 
-// "WindowManager 0.1.3 - build 47 - 2026-10-19"
+// "window-manager 0.1.3 - build 47 - 2026-10-19"
 inline QString windowTitle()
 {
-    return QString("WindowManager %1 - build %2 - %3").arg(APP_VERSION_STR, APP_BUILD_NUMBER, APP_BUILD_DATE);
+    return QString("window-manager %1 - build %2 - %3").arg(APP_VERSION_STR, APP_BUILD_NUMBER, APP_BUILD_DATE);
 }
 
 // "0.1.3, build 47 (47296d4), 2026-10-19"

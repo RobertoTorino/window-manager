@@ -1,7 +1,7 @@
 #include "GameConfigPanel.h"
 
 #include "Theme.h"
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "config/AppConfig.h"
 #include "gameconfig/GameConfigFiles.h"
 #include "window/MonitorHelper.h"
@@ -44,7 +44,7 @@ bool selectData(QComboBox* combo, const QVariant& value)
 
 } // namespace
 
-GameConfigPanel::GameConfigPanel(WindowManagerController* controller, QWidget* parent)
+GameConfigPanel::GameConfigPanel(AppController* controller, QWidget* parent)
     : ControlPanel(controller, parent)
 {
     m_status = new QLabel(this);

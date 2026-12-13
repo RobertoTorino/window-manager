@@ -28,12 +28,12 @@ class QTabWidget;
 class SnapshotCapture;
 class MiniBar;
 class StatsMonitor;
-class WindowManagerController;
+class AppController;
 class WindowTable;
 
 /**
  * Composes the UI: game bar, primary action row, window table, tabbed control
- * panels and a status bar. All window logic lives in WindowManagerController.
+ * panels and a status bar. All window logic lives in AppController.
  */
 class MainWindow : public QMainWindow
 {
@@ -94,7 +94,7 @@ private:
     int  gameMonitorIndex() const;   // the downscaled view's monitor, else the game window's; 0: unknown
     void keepOffGameMonitor();
 
-    WindowManagerController *m_controller;
+    AppController *m_controller;
     SnapshotCapture *m_snapshots;
     ScaledView *m_view;
     DisplaySession *m_display;

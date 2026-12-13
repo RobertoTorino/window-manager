@@ -1,7 +1,7 @@
 # Focus, mouse and hotkeys
 
 Games often keep the keyboard and the mouse to themselves, and sit on the monitor the app is on. This page is
-about reaching WindowManager while a game runs, and keeping it out of the game's way. Windows only.
+about reaching window-manager while a game runs, and keeping it out of the game's way. Windows only.
 
 ## Switching the focus, and ending the game
 
@@ -42,7 +42,7 @@ It works best together with:
 
 ## Out of the game's way
 
-- **One copy only.** WindowManager runs once: starting it again brings the running copy to the front (also out
+- **One copy only.** window-manager runs once: starting it again brings the running copy to the front (also out
   of the floating bar).
 - **Off the game's monitor.** With *View > Keep this app off the game's monitor* (on by default) the app moves
   to the other monitor whenever the game's window, or the downscaled view, is on the monitor it is on.

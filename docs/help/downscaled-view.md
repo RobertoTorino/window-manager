@@ -14,4 +14,4 @@ A sharper picture without anything falling off the screen: the game window is ma
 
 ---
 
-**More in the online wiki:** [Downscaled view](https://robertotorino.github.io/WindowManager/wiki/downscaled-view/)
+**More in the online wiki:** [Downscaled view](https://robertotorino.github.io/window-manager/wiki/downscaled-view/)

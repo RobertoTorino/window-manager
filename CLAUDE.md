@@ -1,4 +1,4 @@
-# WindowManager
+# window-manager
 
 Windows-only Qt 6 / C++20 app for managing a game's or emulator's windows: borderless fullscreen, exact sizes, monitor moves, fit-to-monitor, downscaled view, snapshots. See [README.md](README.md) for user docs and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the code layout.
 
@@ -42,7 +42,7 @@ The desktop is KDE Plasma on Wayland. The X11 backend only sees XWayland windows
 
 ## Logging
 
-- `Logger` ([src/core/Logger.h](src/core/Logger.h)) writes to `windowmanager.log` next to the exe. While a game is selected (`setGame`), it also writes to `logs/<game>.log`. Both rotate at 1 MB to `*_old.log`.
+- `Logger` ([src/core/Logger.h](src/core/Logger.h)) writes to `window-manager.log` next to the exe. While a game is selected (`setGame`), it also writes to `logs/<game>.log`. Both rotate at 1 MB to `*_old.log`.
 - The controller switches the game log on target change. `publishStatus` logs the outcome of every user action (warning if the text contains "fail").
 - **File > View logs...** (Ctrl+L) opens `LogViewerDialog`, with the app log and every per-game log.
 - `Logger.cpp` is linked into `tst_appconfig`, so keep it free of Qt and widget dependencies.
@@ -56,7 +56,7 @@ The desktop is KDE Plasma on Wayland. The X11 backend only sees XWayland windows
 - Pages link to each other as `topic.md`, so they work in the app, on GitHub and in MkDocs.
 - `mkdocs.yml` builds the wiki: `python -m mkdocs serve` (check with `python -m mkdocs build --strict`; output `site/` is
   git-ignored). It excludes `docs/help/`. `.github/workflows/docs.yml` publishes it to
-  <https://robertotorino.github.io/WindowManager/> (Pages source: GitHub Actions). Screenshots in
+  <https://robertotorino.github.io/window-manager/> (Pages source: GitHub Actions). Screenshots in
   `docs/assets/screenshots/` are placeholders the user replaces.
 - When behaviour changes, update the matching wiki page (`docs/wiki/`), and the help page if the highlights change.
 
@@ -84,7 +84,7 @@ The desktop is KDE Plasma on Wayland. The X11 backend only sees XWayland windows
   The user is now in Performance Log Users (FPS without admin after signing in again; not seen yet).
   The user has a second monitor attached (may be used for tests).
 - Linux build check from this PC (2026-10-20): WSL `Ubuntu-26.04` has cmake, ninja, g++ and Qt 6.10; build dir
-  `~/wm-build` (source `/mnt/c/development/WindowManager`): `wsl.exe -d Ubuntu-26.04 -- bash -lc 'cd ~/wm-build &&
+  `~/wm-build` (source `/mnt/c/development/window-manager`): `wsl.exe -d Ubuntu-26.04 -- bash -lc 'cd ~/wm-build &&
   cmake --build . -j16 && QT_QPA_PLATFORM=offscreen ctest --output-on-failure'`. Builds, 13 tests pass. It found
   the `Display` namespace clash with Xlib (now `DisplayModel`): never name anything `Display`, `Window`, `Screen`,
   `Status`, `Bool` or `None` at namespace scope. Next Linux steps: docs/LINUX_PORT.md, *Next steps*.
@@ -109,9 +109,14 @@ The desktop is KDE Plasma on Wayland. The X11 backend only sees XWayland windows
 - Game info overlay, Magpie GPU share, Reports tab, Compare picture (2026-10-21, Windows only): built, 17 tests pass,
   tried in the scratch copy with the stand-in + Magpie (screenshots checked). Magpie with Tekken works (user's run,
   1600 x 900 -> 1920 x 1080); the overlay and Reports are **not tried with Tekken yet**. The stats bar is gone.
-- Ideas, not started: a toolbar button for the log viewer (there is no settings dialog), more detailed logging inside `WindowManager.cpp`.
+- Ideas, not started: a toolbar button for the log viewer (there is no settings dialog), more detailed logging inside `WindowControl.cpp`.
 
 ## Where we left off (2026-10-21)
+
+**Rename (2026-12-13):** the project is now `window-manager` (exe, `window-manager.json` / `.ini` / `.log`, repo,
+wiki URL, Magpie profile prefix, markers). In the code: `WindowControl` (was the window policy class) and
+`AppController`. Built and 17 tests passed before the build dir was cleared; the build dir must be configured
+again (see *Compiler*) once the user has renamed the folder to `C:\development\window-manager`.
 
 Open work, in this order. Windows: 17 tests, Linux (WSL): not rerun since tst_picture and tst_report, all passing; nothing committed by Claude.
 
@@ -187,8 +192,15 @@ Open work, in this order. Windows: 17 tests, Linux (WSL): not rerun since tst_pi
    scratch copy with the stand-in + Magpie on monitor 2: sessions with and without Magpie recorded and shown, a
    comparison +15.5 % for FSR, Magpie GPU about 45 % at 120 Hz. **Not tried yet:** with Tekken (real FPS in the
    charts; whether PrintWindow reads Tekken's DirectX frame, else the comparison says it came back black). Still
-   open from the plan: CPU / RAM / driver / Windows version, 0.1 % lows and frame-time percentiles, warnings with
-   durations, app actions, the "where played" label, comparing two picked sessions.
+   open from the plan: nothing.
+   **Built 2026-12-13** (schema 2, 17 tests pass): frame-time percentiles and 0.1 % low over the session
+   (`Stats::frameTimesMs`, `Report::frameStats`), the machine (`StatsBackend::systemInfo`, driver, Windows version),
+   warnings with seconds, app actions (`noteAction` from `statusChanged`), the *Played on* label
+   (`AppConfig::reportPlace`), the **Details** view and two sessions compared (Ctrl+click,
+   `Report::compareSessions`), monitor scale / HDR (`DisplayModel::Monitor::x/y` matched to the game's monitor),
+   the graphics setting, power plan / mode and seconds on battery, the game's window states (`Report::countWindow`;
+   the monitor number on a second monitor is **not checked**: only one was attached). Checked in the scratch copy with the stand-in (one recorded session + a made-up
+   second one; charmap gives no frames). **Not tried yet:** with a real game (real frame times).
 5. **More global hotkeys** only if the user asks: the user chose a focus switch (F1, done). Tekken keeps the focus,
    so the app's commands can't be reached while it runs (in Nexus it was the reverse: a button gave the focus back
    to the game, which ignores the controller without it).
@@ -197,11 +209,11 @@ Open work, in this order. Windows: 17 tests, Linux (WSL): not rerun since tst_pi
 7. **Linux** on the Bazzite machine: docs/LINUX_PORT.md, *Next steps* (stats backend, floating bar under KWin,
    AppImage).
 
-**Testing without touching the user's setup:** copy `WindowManager.exe`, the Qt DLLs and the plugin folders
+**Testing without touching the user's setup:** copy `window-manager.exe`, the Qt DLLs and the plugin folders
 (`generic iconengines imageformats networkinformation platforms styles tls`) from the build dir to a temporary folder
-with its own `windowmanager.json` (a game entry for `C:/Windows/System32/charmap.exe` as `lastExePath`). The single
+with its own `window-manager.json` (a game entry for `C:/Windows/System32/charmap.exe` as `lastExePath`). The single
 instance is keyed by the install folder, so that copy runs next to the user's. Drive it with UI Automation and
-screenshot it with `PrintWindow`; read its own `windowmanager.log`. A foreground test window takes keyboard focus,
+screenshot it with `PrintWindow`; read its own `window-manager.log`. A foreground test window takes keyboard focus,
 so keystrokes the user types may land in it. The user's second monitor (1920x1080 at 0,-1080, 100 %) may be used.
 If the user's own app blocks the link, close it with `CloseMainWindow` first (it saves its settings).
 

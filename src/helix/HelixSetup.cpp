@@ -29,7 +29,7 @@ void logError(const QString& text) { Logger::instance().error(text.toStdString()
 QNetworkRequest makeRequest(const QUrl& url)
 {
     QNetworkRequest r(url);
-    r.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("WindowManager/") + APP_VERSION_STR);
+    r.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("window-manager/") + APP_VERSION_STR);
     r.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     r.setTransferTimeout(30000);   // no data for 30 s
     return r;
@@ -344,8 +344,8 @@ void HelixSetup::extractZip()
         QFile::remove(m_zipPath);   // no longer needed
 
         if (!QFile::exists(m_buildDir + "/" + Helix::kSetupScript) || !Helix::hasBridge(m_buildDir)) {
-            fail("This HelixSR release has no setup/helixsr_setup.py and setup/helixsr_bridge.py, so WindowManager "
-                 "cannot set it up. Update WindowManager.");
+            fail("This HelixSR release has no setup/helixsr_setup.py and setup/helixsr_bridge.py, so window-manager "
+                 "cannot set it up. Update window-manager.");
             return;
         }
         QFile ps1(m_buildDir + "/" + Helix::kSetupPs1);
@@ -353,8 +353,8 @@ void HelixSetup::extractZip()
                                                 : QMap<QString, Helix::ToolDownload>{};
         for (const QString& tool : Helix::kSetupTools) {
             if (!m_tools.contains(tool)) {
-                fail(QString("This HelixSR release's %1 does not say where to get %2, so WindowManager cannot set "
-                             "it up. Update WindowManager.").arg(Helix::kSetupPs1, tool));
+                fail(QString("This HelixSR release's %1 does not say where to get %2, so window-manager cannot set "
+                             "it up. Update window-manager.").arg(Helix::kSetupPs1, tool));
                 return;
             }
         }
@@ -616,8 +616,8 @@ QString HelixSetup::installerFingerprint() const
 QString HelixSetup::describeFailure(int exitCode, const QString& output)
 {
     const QString line = lastLine(output);
-    const QString incompatible = "This HelixSR version's installer is not what WindowManager expects (%1). "
-                                 "Update WindowManager, or install by hand with helixsr-setup in the HelixSR folder.";
+    const QString incompatible = "This HelixSR version's installer is not what window-manager expects (%1). "
+                                 "Update window-manager, or install by hand with helixsr-setup in the HelixSR folder.";
     if (line.startsWith('{')) {   // HelixSR's bridge
         const Helix::BridgeReply reply = Helix::parseBridgeReply(output);
         if (!reply.compatible)

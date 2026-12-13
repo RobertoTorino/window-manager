@@ -7,7 +7,7 @@
 #include <unordered_set>
 #include <vector>
 
-class WindowManager
+class WindowControl
 {
 public:
     struct WindowInfo
@@ -24,7 +24,7 @@ public:
         bool operator==(const WindowInfo&) const = default;
     };
 
-    WindowManager() = default;
+    WindowControl() = default;
 
     // ----- Fit to monitor -------------------------------------------------
     struct FitRequest

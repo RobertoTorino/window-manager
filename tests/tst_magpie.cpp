@@ -76,7 +76,7 @@ private slots:
         const QJsonArray profiles = profilesOf(r.config);
         QCOMPARE(profiles.size(), 3);
         const QJsonObject p = profiles[2].toObject();
-        QCOMPARE(p["name"].toString(), QString("WindowManager: TEKKEN 7"));
+        QCOMPARE(p["name"].toString(), QString("window-manager: TEKKEN 7"));
         QCOMPARE(p["packaged"].toBool(true), false);
         QCOMPARE(p["pathRule"].toString(), tekken().exePath);
         QCOMPARE(p["classNameRule"].toString(), QString("UnrealWindow"));
@@ -259,7 +259,7 @@ private slots:
     {
         for (const char* kept : {"config", "cache", "logs", "Config"})
             QVERIFY2(keptOnUpdate(kept), kept);
-        for (const char* replaced : {"Magpie.exe", "effects", "resources.pri", ".windowmanager-version"})
+        for (const char* replaced : {"Magpie.exe", "effects", "resources.pri", ".window-manager-version"})
             QVERIFY2(!keptOnUpdate(replaced), replaced);
     }
 };

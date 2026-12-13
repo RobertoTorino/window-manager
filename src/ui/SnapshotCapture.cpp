@@ -1,7 +1,7 @@
 #include "SnapshotCapture.h"
 
 #include "GameRegistry.h"
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "core/Logger.h"
 #include "platform/PlatformBackend.h"
 
@@ -15,7 +15,7 @@
 #include <QUrl>
 #include <QTimer>
 
-SnapshotCapture::SnapshotCapture(WindowManagerController* controller, QObject* parent)
+SnapshotCapture::SnapshotCapture(AppController* controller, QObject* parent)
     : QObject(parent)
     , m_controller(controller)
     , m_timer(new QTimer(this))

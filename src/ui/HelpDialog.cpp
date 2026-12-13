@@ -20,7 +20,7 @@ const QStringList kTopics = {
     "display-settings", "game-config", "focus", "game-stats", "reports", "helixsr", "magpie", "linux", "logs-and-troubleshooting", "shortcuts",
 };
 
-const QString kWiki = "https://robertotorino.github.io/WindowManager/";
+const QString kWiki = "https://robertotorino.github.io/window-manager/";
 
 QString readPage(const QString &topic)
 {
@@ -50,7 +50,7 @@ HelpDialog::HelpDialog(QWidget *parent)
     , m_page(new QTextBrowser(this))
 {
     setAttribute(Qt::WA_DeleteOnClose);
-    setWindowTitle("WindowManager - Help");
+    setWindowTitle("window-manager - Help");
     resize(960, 640);
 
     m_search->setPlaceholderText("Search help...");

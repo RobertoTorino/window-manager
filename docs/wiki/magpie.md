@@ -43,7 +43,7 @@ keeps Magpie's settings, its shader cache and its logs.
 What happens then:
 
 - Once the game's window has settled (a few seconds), the app writes a Magpie profile for it, named
-  *WindowManager: &lt;game&gt;*, with the window's class and exe path, and starts Magpie in the tray. If the app's
+  *window-manager: &lt;game&gt;*, with the window's class and exe path, and starts Magpie in the tray. If the app's
   Magpie was running already, it is restarted first, because Magpie reads its settings only when it starts.
   If the game swaps its first window for another (a splash screen first, as Unreal games do), the profile is
   written again for the new window and Magpie restarted.

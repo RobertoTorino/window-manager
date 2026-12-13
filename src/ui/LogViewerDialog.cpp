@@ -31,7 +31,7 @@ LogViewerDialog::LogViewerDialog(QWidget *parent)
     , m_source(new QComboBox(this))
     , m_text(new QPlainTextEdit(this))
 {
-    setWindowTitle("WindowManager - Logs");
+    setWindowTitle("window-manager - Logs");
     resize(900, 560);
 
     m_text->setReadOnly(true);

@@ -3,7 +3,7 @@
 [HelixSR](https://github.com/lonewolf0622/HelixSR) is an unofficial, free upscaler for Direct3D 12
 games. It replaces a game's AMD FSR 3.1 DLL with one that runs NVIDIA's DLSS network as plain
 compute shaders, so it works on AMD GPUs (RDNA 1 and newer). The **HelixSR** tab sets it up for
-you and puts it into your games. WindowManager does not change HelixSR itself; it runs HelixSR's
+you and puts it into your games. window-manager does not change HelixSR itself; it runs HelixSR's
 own setup.
 
 ![HelixSR tab](../assets/screenshots/helixsr-tab.png){ .wm-shot loading=lazy }
@@ -94,8 +94,8 @@ Restart the game for the change to apply.
 ## If installing is switched off
 
 After a build the app tries HelixSR's installer on a throw-away folder. If a newer HelixSR changed its
-installer so that WindowManager no longer fits it, the tab says so and **Install**, **Remove** and
-**Run** are disabled until WindowManager is updated. The built HelixSR is not lost: **Open folder** shows it,
+installer so that window-manager no longer fits it, the tab says so and **Install**, **Remove** and
+**Run** are disabled until window-manager is updated. The built HelixSR is not lost: **Open folder** shows it,
 and running `helixsr-setup` there installs it into games by hand (it asks about each game it finds).
 
 ## Good to know

@@ -7,7 +7,7 @@ with a specific game without wading through the rest.
 
 | File (next to the program) | Contents |
 |---|---|
-| `windowmanager.log` | Everything: start-up, config, monitors, and all games. |
+| `window-manager.log` | Everything: start-up, config, monitors, and all games. |
 | `logs/<game>.log` | Only the entries made while that game was the selected target. |
 
 Both roll over at 1 MB: the full file is renamed to `*_old.log` and a new one starts.
@@ -49,7 +49,7 @@ than the screen. It also logs when it brings the game to the front.
 |---|---|
 | Table is empty after Start | The game has not created its window yet or runs under another process. Press **Scan**. Check the game log for *no matching windows*. |
 | *Batch scan timed out* | The batch file did not start a new process within 15 seconds. Start the game, then press **Scan**. |
-| Buttons do nothing to the game | The game runs as administrator. Run WindowManager as administrator too. |
+| Buttons do nothing to the game | The game runs as administrator. Run window-manager as administrator too. |
 | Window jumps back after moving it | The game repositions itself. Turn on **Stability**. |
 | Fit is a few pixels off | The game resizes its window after being moved. The popup reports how far off; apply again, and remove the title bar and borders first. |
 | Downscaled view looks the same | The game stretches a fixed-size picture instead of re-rendering at the window size. |

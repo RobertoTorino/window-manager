@@ -1,12 +1,12 @@
 #include "GpuPanel.h"
 
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "config/AppConfig.h"
 #include "core/Logger.h"
 #include "stats/DriverModel.h"
 #include "stats/StatsBackend.h"
 #include "ui/Theme.h"
-#include "window/WindowManager.h"
+#include "window/WindowControl.h"
 
 #include <QComboBox>
 #include <QDesktopServices>
@@ -40,7 +40,7 @@ QString dateText(const QDate& date)
 
 } // namespace
 
-GpuPanel::GpuPanel(WindowManagerController* controller, QWidget* parent)
+GpuPanel::GpuPanel(AppController* controller, QWidget* parent)
     : ControlPanel(controller, parent)
     , m_driverCheck(new DriverCheck(this))
 {
@@ -244,7 +244,7 @@ void GpuPanel::showEvent(QShowEvent* event)
 
 QString GpuPanel::gameExe() const
 {
-    const QString real = WindowManager::realExePath(m_target);
+    const QString real = WindowControl::realExePath(m_target);
     return real.trimmed().isEmpty() ? QString() : QDir::toNativeSeparators(QFileInfo(real).absoluteFilePath());
 }
 

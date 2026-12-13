@@ -12,7 +12,7 @@ class QPushButton;
 class ScaledView;
 class QSpinBox;
 class SnapshotCapture;
-class WindowManagerController;
+class AppController;
 
 /** Base for the tab pages. refresh() re-reads live window state. */
 class ControlPanel : public QWidget
@@ -20,13 +20,13 @@ class ControlPanel : public QWidget
     Q_OBJECT
 
 public:
-    explicit ControlPanel(WindowManagerController* controller, QWidget* parent = nullptr)
+    explicit ControlPanel(AppController* controller, QWidget* parent = nullptr)
         : QWidget(parent), m_controller(controller) {}
 
     virtual void refresh() {}
 
 protected:
-    WindowManagerController* m_controller;
+    AppController* m_controller;
 };
 
 /** Visibility, window mode and extended-style toggles. */
@@ -35,7 +35,7 @@ class StatePanel : public ControlPanel
     Q_OBJECT
 
 public:
-    explicit StatePanel(WindowManagerController* controller, QWidget* parent = nullptr);
+    explicit StatePanel(AppController* controller, QWidget* parent = nullptr);
     void refresh() override;
 
 private:
@@ -50,7 +50,7 @@ class PositionPanel : public ControlPanel
     Q_OBJECT
 
 public:
-    explicit PositionPanel(WindowManagerController* controller, QWidget* parent = nullptr);
+    explicit PositionPanel(AppController* controller, QWidget* parent = nullptr);
 
 private:
     QSpinBox* m_step;
@@ -65,7 +65,7 @@ class PresetPanel : public ControlPanel
     Q_OBJECT
 
 public:
-    explicit PresetPanel(WindowManagerController* controller, QWidget* parent = nullptr);
+    explicit PresetPanel(AppController* controller, QWidget* parent = nullptr);
 };
 
 /** Screenshot burst. */
@@ -74,7 +74,7 @@ class CapturePanel : public ControlPanel
     Q_OBJECT
 
 public:
-    CapturePanel(WindowManagerController* controller, SnapshotCapture* capture,
+    CapturePanel(AppController* controller, SnapshotCapture* capture,
                  QWidget* parent = nullptr);
 
 private:
@@ -87,7 +87,7 @@ class DownscalePanel : public ControlPanel
     Q_OBJECT
 
 public:
-    DownscalePanel(WindowManagerController* controller, ScaledView* view, QWidget* parent = nullptr);
+    DownscalePanel(AppController* controller, ScaledView* view, QWidget* parent = nullptr);
     void refresh() override;
 
 private:

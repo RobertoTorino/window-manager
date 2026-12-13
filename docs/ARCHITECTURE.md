@@ -4,13 +4,13 @@
 src/
   main.cpp                      App start-up: logging, Qt app, theme, MainWindow
   MainWindow.{h,cpp}            Composes the UI (game bar, action row, table, tabs, menus, status bar)
-  WindowManagerController.*     Qt-facing facade over the window logic; emits statusChanged()
-  config/AppConfig.*            windowmanager.json (games, last target, per-game profiles)
+  AppController.*               Qt-facing facade over the window logic; emits statusChanged()
+  config/AppConfig.*            window-manager.json (games, last target, per-game profiles)
   core/Logger.*                 Thread-safe rolling file logger (app log + one log per game)
   core/BuildInfo.h              Window title / About text: version, build number, date (from build_stamp.h)
   core/Utilities.*              String / path / timestamp helpers
   core/IniText.*                Pure logic: read / edit ini text in place (helixsr.ini, Unreal config files)
-  window/WindowManager.*        Window policy: scan, move, resize, fit, launch, kill (no OS calls; uses platform())
+  window/window-manager.*        Window policy: scan, move, resize, fit, launch, kill (no OS calls; uses platform())
   window/MonitorHelper.*        Monitor indexes and geometry, read through platform()
   window/WindowStabilizer.h     Re-applies a window's rectangle when the game moves it (per-platform .cpp)
   platform/PlatformBackend.*    Interface to the OS (windows, monitors, processes, screen / window capture, opening URLs) and platform()
@@ -65,7 +65,7 @@ src/
                                 bridge arguments, the bridge's JSON replies
   helix/SystemProbe.*           DXGI + Direct3D 12 probe of the adapters, free disk space, tar.exe
   magpie/MagpieConfig.*         Pure logic: Magpie's config.json: scaling modes, add / update / remove the app's
-                                per-game profiles ("WindowManager: <game>"; 3D game mode off by default)
+                                per-game profiles ("window-manager: <game>"; 3D game mode off by default)
   magpie/MagpieRelease.*        Pure logic: newest Magpie release (x64 zip with a SHA-256 digest), <app>/magpie,
                                 installed-version marker, what an update keeps (config, cache, logs)
   magpie/MagpieProcess.*        Running Magpie.exe processes (whose), WM_MAGPIE_QUIT, start in the tray, the game
@@ -97,7 +97,8 @@ src/
   ui/PictureCompare.*           Compare picture: the game's frame (PrintWindow) and Magpie's picture (screen copy) at
                                 the same moment, a bilinear stretch, sharpness scores, the side-by-side PNG
   ui/ReportCharts.*             The Reports tab's QPainter charts (session timeline, setups bar table), ImageView
-  ui/ReportsPanel.*             Reports tab: a game's sessions, the Session / Setups / Pictures views, Larger view
+  ui/ReportsPanel.*             Reports tab: a game's sessions, the Session / Setups / Pictures / Details views
+                                (Details: one session line by line, or two compared), Played on, Larger view
   ui/GameOverlay.*              Game info overlay: see-through panel in a corner of the game's monitor (click-through,
                                 topmost above Magpie, left out of captures by default)
   ui/MiniBar.*                  The floating bar the app minimizes to (frameless, topmost, takes no focus)
@@ -110,15 +111,15 @@ resources/                      Icon, arrow SVGs used by the stylesheet, Windows
 ## How the pieces talk
 
 ```
- buttons / table ──click──▶ WindowManagerController ──▶ WindowManager
+ buttons / table ──click──▶ AppController ──▶ WindowControl
         ▲                          │
         └────── refresh() ◀── statusChanged()
 
- WindowManager / MonitorHelper ──▶ PlatformBackend (interface) ──▶ Win32Backend
+ WindowControl / MonitorHelper ──▶ PlatformBackend (interface) ──▶ Win32Backend
 ```
 
 - UI classes never call Win32 window APIs for the managed game. They call a
-  `WindowManagerController` slot, which runs the action, re-syncs the stabilizer and
+  `AppController` slot, which runs the action, re-syncs the stabilizer and
   emits `statusChanged()`.
 - `MainWindow::refresh()` is the single place that re-reads state: it updates the
   status bar, the monitor/stability buttons, the table, and calls `refresh()` on each
@@ -134,8 +135,8 @@ resources/                      Icon, arrow SVGs used by the stylesheet, Windows
 - **A new tab:** derive from `ControlPanel`, implement `refresh()` if needed, create it
   in `MainWindow::buildUi()` and add it to both `m_tabs` and `m_panels`. The tab area
   sizes itself to the current page, so no height bookkeeping is needed.
-- **A new window action:** add a method to `WindowManager` (it calls `platform()`; a new OS primitive goes on `PlatformBackend` and in every backend), a slot on
-  `WindowManagerController` using `finish(ok, okMsg, failMsg)`, then connect it.
+- **A new window action:** add a method to `WindowControl` (it calls `platform()`; a new OS primitive goes on `PlatformBackend` and in every backend), a slot on
+  `AppController` using `finish(ok, okMsg, failMsg)`, then connect it.
 
 ## Styling
 
@@ -152,7 +153,7 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
 ```
  Start ──▶ controller.launchTarget() ──▶ armFitCheck()  (Fit::Trigger.arm, 500 ms timer)
                                               │
-              every tick:  WindowManager::findPrimaryWindow()  ─▶  Fit::Trigger.update()
+              every tick:  WindowControl::findPrimaryWindow()  ─▶  Fit::Trigger.update()
                                               │   (same hwnd + same rect for ~1.8 s)
                                               ▼
                             controller emits fitProposed(true) ──▶ MainWindow::showFitDialog()
@@ -160,7 +161,7 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
                                                                       │
                           FitDialog ◀── measureFit(request) ──────────┤  recomputed on every option change
                                 │
-                       Apply ──▶ controller.applyFit(request) ──▶ WindowManager::applyFit()
+                       Apply ──▶ controller.applyFit(request) ──▶ WindowControl::applyFit()
 ```
 
 - `Fit::compute` takes the window rectangle, the client rectangle (screen coordinates),
@@ -170,10 +171,10 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
 - `Fit::Trigger` decides *when* to propose: the window must exist, be usable and keep
   the same rectangle for the settle time; it fires once per `arm()` and times out
   after two minutes. Also unit-tested.
-- `WindowManager::findPrimaryWindow` picks "the game": visible, not minimized, at least
+- `WindowControl::findPrimaryWindow` picks "the game": visible, not minimized, at least
   10,000 px^2, not a console/IME helper window; ready windows beat everything, then
   titled ones, then the largest.
-- `WindowManager::measureFit` reads `GetWindowRect`, the client rectangle via
+- `WindowControl::measureFit` reads `GetWindowRect`, the client rectangle via
   `GetClientRect` + `ClientToScreen`, and the DWM extended frame bounds. `applyFit` removes
   the frame (if requested), then measures and corrects up to three times, because some
   games move their window again right after a move, and finally re-measures to report
@@ -231,8 +232,8 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
  MainWindow::launchWhenFree --> DisplaySession::gameStarting(exe) --> controller.launchTarget()
                                    1. DisplayModel::plan(mode only)  -> setMode(temporary)   (CDS_FULLSCREEN)
                                    2. re-read, plan(the rest)    -> setHdr / setScale / setBrightness
-                                   3. DisplayModel::undoFor + merge   -> Restore, written to windowmanager.ini
-                                   every 2 s: WindowManager::isExeRunning
+                                   3. DisplayModel::undoFor + merge   -> Restore, written to window-manager.ini
+                                   every 2 s: WindowControl::isExeRunning
                                       seen, then gone 3 ticks / never seen in 3 min -> restore()
  restore(): resetMode (back to the stored mode), HDR, scale, brightness; also on a failed launch,
             "Restore now", another game starting, the app closing, and recoverFromCrash() at start-up
@@ -267,7 +268,7 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
 ```
  StatsMonitor (QTimer 1 s, always on where statsBackend().supported())
      -- pid --> thread pool: statsBackend().sample(pid) --> RawSample
-     pid: controller.activeWindowPid(), else WindowManager::runningPid(target) every 5 s
+     pid: controller.activeWindowPid(), else WindowControl::runningPid(target) every 5 s
      <-- queued -- Stats::Sampler::update(pid, raw, adapters) --> GameStats --> game log
                                                                statsUpdated --> GpuPanel, MainWindow::updatePicture
 
@@ -287,14 +288,24 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
  MainWindow::updatePicture (each sample) --> SessionRecorder::add(exe, facts, result, stats)
      first sample of a run: reports/<folderName(game)>/<yyyyMMdd-HHmmss>-samples.csv, header
      each second with a game window: Report::Sample (setup = Report::setupName(scaler, state, from, to, window))
-                                     appended + flushed
-     game gone / another game / app closing: Report::summarize --> <stamp>.json, a row in reports/sessions.csv,
+                                     appended + flushed; GameStats::frameMs (Stats::frameTimesMs) collected,
+                                     each warning's seconds counted
+     AppController::statusChanged --> SessionRecorder::noteAction(statusText)   (only while a session runs)
+     begin: AppConfig::reportPlace, StatsBackend::systemInfo, QSysInfo (no host or user name),
+            StatsBackend::gpuPreference(exe)
+     each second: Report::countWindow (the window's rect from the window list, the monitor under its centre,
+                  Report::windowMode) --> Session::windows, one entry per state with its seconds
+     once per session: DisplayBackend::monitors, matched by its desktop position --> scale, HDR; the power
+                       plan / mode of the first sample; seconds on battery from the samples (summarize)
+     game gone / another game / app closing: Report::frameStats (percentiles, 0.1 % low) + Report::summarize
+                                             --> <stamp>.json (schema 2), a row in reports/sessions.csv,
                                              sessionSaved --> ReportsPanel::showGame (< 10 samples: CSV deleted)
 
  ReportsPanel (refresh: tab shown, Refresh, a session or comparison saved)
      reports/*/*.json --> Report::sessionFromJson / comparisonFromJson
      Report::compareSetups(sessions) --> setup order (colours) and SetupChart (states left out)
      a session picked --> its samples CSV --> SessionChart
+     one picked --> Report::detailRows; two picked --> Report::compareSessions (older first)   --> Details table
 
  PictureCompare::start(game, "Magpie FSR"): Magpie::scaling() must show the game's window
      focusTarget() (Magpie draws live only while the game is in front), 2 s; captureStarting (MainWindow hides
@@ -329,7 +340,7 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
   Usage`. Instances are named `pid_<pid>_luid_0x<high>_0x<low>_phys_0[_eng_<n>_engtype_<type>]`
   (`Stats::parseGpuInstance`); the use is the busiest engine type summed per adapter, as in Task Manager, and the LUID
   names the adapter through DXGI. One collection costs tens of ms, hence the thread pool.
-- **FPS**: a real-time ETW session (`WindowManager-Frames`, QPC timestamps, 1 s flush) with the DXGI provider
+- **FPS**: a real-time ETW session (`window-manager-Frames`, QPC timestamps, 1 s flush) with the DXGI provider
   (`Present_Start` 42, `PresentMultiplaneOverlay_Start` 55) and the D3D9 provider (`Present_Start` 1), filtered to those
   ids. The callback keeps the target pid's timestamps; `Stats::frameRate` measures up to the newest present, because events
   arrive up to a second late. Starting the session needs administrator rights (or Performance Log Users):
@@ -355,7 +366,7 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
   WindowStaysOnTopHint | WindowDoesNotAcceptFocus` window with `WA_ShowWithoutActivating`, so it never takes the
   keyboard from the game; dragging uses `QWindow::startSystemMove`. It shows the game's name only (the stats are on
   the overlay).
-- **Window list refresh**: `WindowManager::refreshWindows` re-reads the target's windows without logging, keeps the
+- **Window list refresh**: `WindowControl::refreshWindows` re-reads the target's windows without logging, keeps the
   active window while it exists (`bestWindow` otherwise) and says whether anything changed; the controller's
   `refreshWindows` slot emits `statusChanged` only then. Called on `GameWatch::windowsChanged`,
   `StatsMonitor::gameChanged`, and every 3 s while this window is shown. `scanWindowsForTarget` (Scan) still picks
@@ -412,7 +423,7 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
   `FocusSwitch::ownerOf` compares the foreground pid with this app's, the active game window's
   (`controller.activeWindowPid()`) and whether the foreground process runs the target exe (read once per pid).
 - `MainWindow::updateFocusSwitch` shows the result in the status bar and registers
-  the hotkey (`RegisterHotKey`, id 3, default `F1` from `windowmanager.ini` `focusHotkey`) **only while a game is found**,
+  the hotkey (`RegisterHotKey`, id 3, default `F1` from `window-manager.ini` `focusHotkey`) **only while a game is found**,
   so F1 is not taken from other programs (nor from this app's help) the rest of the time. `WM_HOTKEY` ->
   `switchFocus()`: the game has it -> `takeForeground()`, else `releaseForeground()` + `controller.focusTarget()`.
 - `takeForeground()`: `bringToFront()`; if Windows refused, `AttachThreadInput` to the foreground thread for the
@@ -421,7 +432,7 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
   program that attaches to the foreground thread's input; disabling the game window with `EnableWindow` did not stop
   it either), so then `setMouseOnly(true)`: `WS_EX_NOACTIVATE` on this window, so clicks reach the buttons without
   activating it and there is no tug of war. Off when the owner becomes `None` (the game closed).
-- **Window opacity** (*View > Window opacity*, `opacity` / `opacityGameOnly` in `windowmanager.ini`):
+- **Window opacity** (*View > Window opacity*, `opacity` / `opacityGameOnly` in `window-manager.ini`):
   `MainWindow::applyOpacity` -> `QWidget::setWindowOpacity` (a layered window on Windows; needs a compositor on X11).
   With *Only while a game runs* it follows `FocusMonitor` (100 % while the owner is `None`); called from
   `updateFocusSwitch`.
@@ -452,7 +463,7 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
   32 lanes = RDNA, 64 = GCN / Vega).
 - The decisions are in the pure `helix/` units (`tst_helix`); `HelixSetup` only runs the steps and
   reports them (`stateChanged`, `buildFinished`, `gameJobFinished`). One job at a time.
-- A package counts as built only when `.windowmanager-built` exists in it, so a failed or cancelled
+- A package counts as built only when `.window-manager-built` exists in it, so a failed or cancelled
   build is never used and is removed. The set-up prompt (the DLSS download) is answered with `--yes`
   after the user agrees in `HelixPanel`.
 - **HelixSR 2.x: never `helixsr-setup.ps1`.** Its last step runs `helixsr_install.py`, which with `-Yes` installs
@@ -470,7 +481,7 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
   exe is in bin / x64 / Win64 / Binaries). "Installed" means the DLL contains `HelixSR x.y.z`;
   "replaced" means HelixSR's record and backup exist but the DLL is the game's again.
 - The HelixSR list shows every saved game; a game whose scan finds no FSR 3.1 DLL is disabled (greyed out, not
-  selectable). `helixConfirmed` in `windowmanager.json` caches the last result, so usable games sort first.
+  selectable). `helixConfirmed` in `window-manager.json` caches the last result, so usable games sort first.
 - **Scans are asynchronous.** `Helix::scanGameAsync(context, exe, done)` runs `scanGame` on the global thread
   pool and calls `done` on the context's thread (dropped if the context is gone). `HelixPanel::rebuildGames`
   shows the list at once ("checking...") and fills each row as its scan returns; a generation counter drops the
@@ -478,7 +489,7 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
 - **Installer self-test.** `HelixSetup::testDriver` builds a throw-away game under `helixsr/selftest`, runs the
   installer to install and remove, and checks the DLL changed and was restored byte for byte. On success the
   installer's fingerprint (`HelixSetup::installerFingerprint`: the bridge script and protocol, or
-  `helixsr_driver.py`) is stored in the package's `.windowmanager-built` marker, so it is not repeated until the
+  `helixsr_driver.py`) is stored in the package's `.window-manager-built` marker, so it is not repeated until the
   installer or the package changes. A bridge reply with another protocol fails the test. The 1.x helper exits
   with code 2 (`driver-incompatible: ...`) when HelixSR's functions no longer match
   (ImportError / AttributeError / TypeError / NameError); a failed test sets `driverOk() == false`, which
@@ -488,7 +499,7 @@ Spin boxes are styled in the same sheet; their arrows are the SVGs in `resources
 
 ## Process termination
 
-`WindowManager::killTarget()` snapshots running processes and asks
+`WindowControl::killTarget()` snapshots running processes and asks
 `KillPlanner::plan()` which to terminate. The plan starts from the pids this app
 launched or detected, the active window's pid, and processes whose image path is the
 selected target; adds all their descendants; and adds loader processes only if they
@@ -506,14 +517,14 @@ unit-tested directly.
 | `tst_fit` | fit maths (framed, borderless, negative-origin monitor, overscan, applied plan is stable) and the settle trigger (fires once, restarts on move/new window, ignores unusable windows, times out) |
 | `tst_supersample` | letterbox (side bars, top/bottom bars, never exceeds the area), render size per factor and shape, parking position (behind the overlay vs beyond the desktop, with a monitor above/next to it), mouse mapping (pixel centres, black bars ignored, clamping while dragging, never past the last pixel), putting the game window back (every focus change; a fast loop stopped, then tried again after 10 s) |
 | `tst_steammatch` | AppID from `steam_app_<id>` classes and pasted text (store URL, run URL, bare number), AppID beats a Wine loader image, another Steam game never matches, path / exe-name fallback |
-| `tst_windowmanager` | `WindowManager` and `MonitorHelper` against a fake `PlatformBackend`: which windows a scan keeps and their order, the quiet refresh (keeps a chosen window, follows a resize, a closed splash screen replaced by the game window), borderless fullscreen, centring on another monitor, missing monitors, toggle messages, kill scope |
+| `tst_windowcontrol` | `WindowControl` and `MonitorHelper` against a fake `PlatformBackend`: which windows a scan keeps and their order, the quiet refresh (keeps a chosen window, follows a resize, a closed splash screen replaced by the game window), borderless fullscreen, centring on another monitor, missing monitors, toggle messages, kill scope |
 | `tst_steamlibrary` | `libraryfolders.vdf` (current and old format, Windows paths), appmanifest fields / install state / escapes, tool filter, main-exe choice (redistributables, crash reporters, Unreal shipping exe), a fake Steam folder with two libraries, and the sync into the saved games (add, keep the user's name, AppID for a game added by hand, uninstalled vs. drive not connected, moved exe) |
 | `tst_x11backend` | Linux only: the real X11 backend against an xterm (list, title, pid, move/resize, frame strip/restore, process info, terminate); skips itself without a display |
-| `tst_appconfig` | save/load round-trip, clearing profiles, corrupt/missing files, legacy keys, the HelixSR flag |
+| `tst_appconfig` | save/load round-trip, clearing profiles, corrupt/missing files, legacy keys, the HelixSR flag, the reports' *Played on* label |
 | `tst_display` | mode lists (sizes, refresh rates, best mode, portrait), scale steps relative to the recommended one, brightness percent, WMI instance matching, a game's display settings (JSON, sanitising, description), choosing the monitor, the plan (only what differs and the display supports) and the undo record (first value wins, JSON); on Windows a read-only probe of this PC's displays is printed |
-| `tst_stats` | GPU counter instance names, busiest engine and video memory per process, CPU percent, frame rate and 1 % low (late and out-of-order presents, stale), dedicated adapter, the warnings, short GPU names, reading / editing the graphics-setting value, the compact stats line, driver matching / dates / NVIDIA versions,
+| `tst_stats` | frame times across samples (out of order, gaps, another game), the processor and memory of this PC, GPU counter instance names, busiest engine and video memory per process, CPU percent, frame rate and 1 % low (late and out-of-order presents, stale), dedicated adapter, the warnings, short GPU names, reading / editing the graphics-setting value, the compact stats line, driver matching / dates / NVIDIA versions,
 NVIDIA lookup ids (notebook vs desktop) and its answer, the log line, the sampler across samples and processes; on Windows a live sample of the test process is printed |
-| `tst_report` | sample CSV round trip (quoted setup, unknown values, header and broken lines skipped), setup names per state, segments per setup (first seen first, unknown values left out, peaks), session JSON / sessions.csv (nothing private), folder names, setups merged over sessions (weighted by time), comparison JSON, sharpness (hard edge beats a soft one, flat is 0) |
+| `tst_report` | sample CSV round trip (quoted setup, unknown values, header and broken lines skipped), setup names per state, segments per setup (first seen first, unknown values left out, peaks), session JSON / sessions.csv (nothing private), folder names, setups merged over sessions (weighted by time), comparison JSON, sharpness (hard edge beats a soft one, flat is 0), frame-time percentiles and 0.1 % low, durations, the game window's states (counted per state, capped, the longest shown), detail lines and two sessions compared (which way is better), schema 1 files still read |
 | `tst_picture` | scale percent (letterboxed: the smaller ratio) and direction; Magpie upscaling, shrinking a window bigger than its monitor (the Tekken case), not running / starting / maximized / paused / not scaling; the downscaled view before Magpie; no scaler (full screen, too big, no window); the overlay's rows (game files, render scale, monitor Hz, FPS, load, power, warnings) |
 | `tst_gameconfig` | layout from the exe path (Win64 / Win32, native separators, not Unreal), the `.bat` game's exe, the keys per file (render scale above / below 100, resolution, left settings take the original or are removed), JConfig's fields (read / write / other bytes kept / wrong size), JSON and sanitising; against a fake Tekken folder: write (CRLF kept, copies only of changed files, nothing on a second run), a user's edit surviving, restore (originals back, copies gone), UTF-8 BOM kept, a game without config |
 | `tst_focusswitch` | who has the focus (game, a second game process, app, other, no game), the toggle, labels, the press-twice rule of the terminate key, hotkey parsing (F-keys, letters, digits, named keys, modifiers, invalid) and text round trip |
@@ -527,7 +538,7 @@ go in a Win32-free unit with a test.
 
 ```
 README.md                       What the app is for, getting started, link to the wiki
-docs/index.md                   Wiki home page (MkDocs site, https://robertotorino.github.io/WindowManager/)
+docs/index.md                   Wiki home page (MkDocs site, https://robertotorino.github.io/window-manager/)
 docs/wiki/*.md                  The user documentation in full
 docs/development/*.md           Building and testing, the docs site
 docs/ARCHITECTURE.md, LINUX_PORT.md, HELIXSR_2.md, MAGPIE.md   Development notes (also in the wiki)

@@ -703,7 +703,7 @@ private:
 
     void sendGeometry(xcb_window_t window, int x_, int y_, int w, int h) const
     {
-        if (windowManagerSupports("_NET_MOVERESIZE_WINDOW")) {
+        if (wmSupports("_NET_MOVERESIZE_WINDOW")) {
             constexpr uint32_t kHasX = 1u << 8, kHasY = 1u << 9, kHasW = 1u << 10, kHasH = 1u << 11;
             x().request(window, "_NET_MOVERESIZE_WINDOW",
                         kStaticGravity | kHasX | kHasY | kHasW | kHasH | (kSourceApplication << 12),
@@ -721,7 +721,7 @@ private:
         x().sync();
     }
 
-    bool windowManagerSupports(const char* atomName) const
+    bool wmSupports(const char* atomName) const
     {
         const xcb_atom_t wanted = x().atom(atomName);
         const auto supported = x().cardinals(x().root(), "_NET_SUPPORTED", XCB_ATOM_ATOM);

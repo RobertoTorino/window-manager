@@ -15,7 +15,7 @@ class QTimer;
  *                      never seen within 3 minutes           -> restore()
  *   restore()          also on a failed launch, "Restore now", and when the app closes
  *
- * The undo record is written to windowmanager.ini while a game runs; recoverFromCrash() at
+ * The undo record is written to window-manager.ini while a game runs; recoverFromCrash() at
  * start-up restores it if the app did not get to.
  */
 class DisplaySession : public QObject

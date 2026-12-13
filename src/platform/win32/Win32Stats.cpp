@@ -43,7 +43,7 @@ constexpr GUID kModePerformance  = {0x3AF9B8D9, 0x7C97, 0x431D, {0xAD, 0x78, 0x3
 constexpr GUID kModeBest         = {0xDED574B5, 0x45A0, 0x4F42, {0x87, 0x37, 0x46, 0x34, 0x5C, 0x09, 0xC2, 0x38}};
 
 constexpr wchar_t kGpuPreferencesKey[] = L"Software\\Microsoft\\DirectX\\UserGpuPreferences";
-constexpr wchar_t kSessionName[] = L"WindowManager-Frames";
+constexpr wchar_t kSessionName[] = L"window-manager-Frames";
 constexpr size_t  kMaxPending    = 20000;   // presents kept between two samples
 
 qint64 qpcFrequency()
@@ -457,6 +457,21 @@ public:
         }
         readDrivers(m_adapters);   // every time: a driver can be updated while the app runs
         return m_adapters;
+    }
+
+    Stats::SystemInfo systemInfo() override
+    {
+        Stats::SystemInfo info;
+        wchar_t name[256] = {};
+        DWORD bytes = sizeof(name) - sizeof(wchar_t);
+        if (RegGetValueW(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",
+                         L"ProcessorNameString", RRF_RT_REG_SZ, nullptr, name, &bytes) == ERROR_SUCCESS)
+            info.cpu = QString::fromWCharArray(name).simplified();
+        MEMORYSTATUSEX memory{};
+        memory.dwLength = sizeof(memory);
+        if (GlobalMemoryStatusEx(&memory))
+            info.ramBytes = memory.ullTotalPhys;
+        return info;
     }
 
     Stats::RawSample sample(qint64 pid) override

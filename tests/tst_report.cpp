@@ -2,6 +2,11 @@
 
 #include "stats/SessionReport.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+
+#include <algorithm>
+
 using namespace Report;
 
 namespace {
@@ -100,8 +105,22 @@ private slots:
         meta.end = meta.start.addSecs(302);
         meta.gpuName = "NVIDIA GeForce GTX 1650";
         meta.samplesFile = "20261021-010247-samples.csv";
-        meta.warnings << "Integrated GPU";
-        const Session s = summarize(meta, {sample(0, 60, 30, kNative), sample(1, 58, 28, kMagpie, 6)});
+        meta.warnings = {{"Integrated GPU", 125}};
+        meta.actions = {{4, "Borderless 1080P (Mon 1)"}, {61, "Focus restored"}};
+        meta.place = "Laptop, on the TV";
+        meta.system = {"Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz", 8, 16234.5, "Windows 11 Version 25H2",
+                       "32.0.16.1742"};
+        meta.frames = frameStats({16.6f, 16.7f, 16.8f, 33.4f});
+        meta.windows = {{2, 0, -1080, 1920, 1080, "Borderless full screen", 250}, {1, 16, 16, 1296, 759, "Windowed", 40}};
+        meta.monitorScale = 125;
+        meta.hdr = "off";
+        meta.gpuSetting = "High performance";
+        meta.powerPlan = "Balanced";
+        meta.powerMode = "Best performance";
+        Sample onBattery = sample(1, 58, 28, kMagpie, 6);
+        onBattery.onBattery = true;
+        const Session s = summarize(meta, {sample(0, 60, 30, kNative), onBattery});
+        QCOMPARE(s.batterySeconds, 1);
 
         const QJsonObject o = toJson(s);
         QCOMPARE(o["schemaVersion"].toInt(), kSchemaVersion);
@@ -116,13 +135,196 @@ private slots:
         QCOMPARE(back->segments.size(), std::size_t(2));
         QCOMPARE(back->segments[1].magpieGpuAvg, 6.0);
         QCOMPARE(back->segments[0].magpieGpuAvg, -1.0);   // not written, read back as unknown
-        QCOMPARE(back->warnings, QStringList{"Integrated GPU"});
+        QCOMPARE(back->warnings, s.warnings);
+        QCOMPARE(back->actions, s.actions);
+        QCOMPARE(back->place, s.place);
+        QCOMPARE(back->system.cpu, s.system.cpu);
+        QCOMPARE(back->system.threads, 8);
+        QCOMPARE(back->system.ramMb, 16234.5);
+        QCOMPARE(back->system.gpuDriver, QString("32.0.16.1742"));
+        QCOMPARE(back->frames.frames, qint64(4));
+        QCOMPARE(back->frames.worstMs, 33.4);
+        QCOMPARE(back->windows, s.windows);
+        QCOMPARE(back->monitorScale, 125);
+        QCOMPARE(back->hdr, QString("off"));
+        QCOMPARE(back->gpuSetting, QString("High performance"));
+        QCOMPARE(back->powerPlan, QString("Balanced"));
+        QCOMPARE(back->powerMode, QString("Best performance"));
+        QCOMPARE(back->batterySeconds, 1);
         QVERIFY(!sessionFromJson(QJsonObject{}));
+
+        // a schema 1 file: warnings as plain texts, no frames / system / actions
+        QJsonObject old = o;
+        old["schemaVersion"] = 1;
+        old["warnings"] = QJsonArray{"Integrated GPU"};
+        old.remove("frames");
+        old.remove("system");
+        old.remove("actions");
+        old.remove("place");
+        const auto v1 = sessionFromJson(old);
+        QVERIFY(v1);
+        QCOMPARE(v1->warnings, (std::vector<Warned>{{"Integrated GPU", 0}}));
+        QCOMPARE(v1->frames.frames, qint64(0));
+        QCOMPARE(v1->frames.p99Ms, -1.0);
+        QVERIFY(v1->actions.empty());
 
         const QString line = sessionsCsvLine(s);
         QVERIFY(line.startsWith("2026-10-21T01:02:47,2026-10-21T01:07:49,\"TEKKEN7FRR2\""));
         QVERIFY(line.contains(QString::fromUtf8("No scaler 1920 × 1080 | Magpie FSR")));
-        QCOMPARE(line.count(',') - QString::fromUtf8(s.gpuName.toUtf8()).count(','), sessionsHeader().count(','));
+        QCOMPARE(line.count(',') - s.gpuName.count(',') - s.place.count(','), sessionsHeader().count(','));
+    }
+
+    void frameTimePercentiles()
+    {
+        QCOMPARE(frameStats({}).frames, qint64(0));
+        QCOMPARE(frameStats({}).p99Ms, -1.0);
+        QCOMPARE(frameStats({0.0f, -1.0f}).frames, qint64(0));   // nothing usable
+
+        // 1000 frames: 990 of 10 ms, 9 of 20 ms, one of 100 ms
+        std::vector<float> frames(990, 10.0f);
+        frames.insert(frames.end(), 9, 20.0f);
+        frames.push_back(100.0f);
+        const FrameStats f = frameStats(frames);
+        QCOMPARE(f.frames, qint64(1000));
+        QCOMPARE(f.p50Ms, 10.0);
+        QCOMPARE(f.p95Ms, 10.0);
+        QCOMPARE(f.p99Ms, 10.0);      // 990 of 1000 are at 10 ms
+        QCOMPARE(f.p999Ms, 20.0);
+        QCOMPARE(f.worstMs, 100.0);
+        QCOMPARE(f.avgMs, (9900.0 + 180.0 + 100.0) / 1000);
+        QCOMPARE(f.low1Fps, 1000.0 * 10 / (100.0 + 9 * 20.0));   // the slowest 10 frames
+        QCOMPARE(f.low01Fps, 10.0);                             // the slowest one: 100 ms
+        QCOMPARE(frameStats({20.0f}).low01Fps, 50.0);           // always at least one frame
+    }
+
+    void gameWindows()
+    {
+        QCOMPARE(windowMode(true, false, false, 100), QString("Borderless full screen"));
+        QCOMPARE(windowMode(false, true, false, 100), QString("Maximized"));
+        QCOMPARE(windowMode(false, false, false, 100), QString("Windowed"));
+        QCOMPARE(windowMode(true, false, true, 50), QString("Downscaled view 50 %"));   // the view comes first
+        QCOMPARE(windowMode(false, false, true, 0), QString("Downscaled view"));
+
+        std::vector<GameWindow> windows;
+        const GameWindow small{1, 16, 16, 1296, 759, "Windowed", 0};
+        const GameWindow full{2, 0, -1080, 1920, 1080, "Borderless full screen", 0};
+        countWindow(windows, small);
+        countWindow(windows, full);
+        countWindow(windows, full);
+        countWindow(windows, small);
+        countWindow(windows, full);
+        QCOMPARE(windows.size(), std::size_t(2));
+        QCOMPARE(windows[0].seconds, 2);   // first seen first, the seconds added up
+        QCOMPARE(windows[1].seconds, 3);
+        QCOMPARE(windowText(windows[1]),
+                 QString::fromUtf8("1920 × 1080 at 0, -1080 on monitor 2, borderless full screen"));
+        QCOMPARE(windowText({0, 5, 6, 800, 600, {}, 0}), QString::fromUtf8("800 × 600 at 5, 6"));
+
+        Session s;
+        const auto row = [](const Session& session) {
+            for (const Row& r : detailRows(session)) {
+                if (r.label == "Game window")
+                    return r.value;
+            }
+            return QString("missing");
+        };
+        QCOMPARE(row(s), QString("-"));
+        s.windows = {windows[1]};
+        QCOMPARE(row(s), windowText(windows[1]));
+        s.windows = windows;   // the one seen longest, and that there were more
+        QCOMPARE(row(s), windowText(windows[1]) + " (3 s of the time, 1 other)");
+
+        for (int i = 0; i < kMaxWindows + 5; ++i)   // a window dragged around: no endless list
+            countWindow(windows, {1, i, 0, 100, 100, "Windowed", 0});
+        QCOMPARE(windows.size(), std::size_t(kMaxWindows));
+    }
+
+    void durations()
+    {
+        QCOMPARE(duration(45), QString("45 s"));
+        QCOMPARE(duration(125), QString("2 min 5 s"));
+        QCOMPARE(duration(120), QString("2 min"));
+        QCOMPARE(duration(3725), QString("1 h 2 min"));
+        QCOMPARE(duration(-3), QString("0 s"));
+    }
+
+    void detailsAndComparison()
+    {
+        Session a;
+        a.start = QDateTime(QDate(2026, 10, 21), QTime(1, 2));
+        a.end = a.start.addSecs(125);
+        a.overall.fpsAvg = 50;
+        a.overall.gpuAvg = 30;
+        a.frames = frameStats({20.0f, 20.0f, 40.0f});
+        a.warnings = {{"On battery", 65}, {"Old one", 0}};
+        Session b = a;
+        b.place = "Desk";
+        b.overall.fpsAvg = 60;
+        b.overall.gpuAvg = 45;
+        b.frames = frameStats({10.0f, 10.0f, 20.0f});
+        b.warnings.clear();
+
+        const auto rows = detailRows(a);
+        const auto row = [&](const QString& label) {
+            const auto it = std::find_if(rows.begin(), rows.end(), [&](const Row& r) { return r.label == label; });
+            return it == rows.end() ? Row{} : *it;
+        };
+        QCOMPARE(row("Played").value, QString("2 min 5 s"));
+        QCOMPARE(row("Played on").value, QString("-"));
+        QCOMPARE(row("Average FPS").value, QString("50.0"));
+        QCOMPARE(row("Slowest frame").value, QString("40.0 ms"));
+        QCOMPARE(row("0.1 % low").value, QString("25.0 FPS"));
+        QCOMPARE(row("Processor").value, QString("-"));
+        QCOMPARE(row("Monitor").value, QString("-"));
+        QCOMPARE(row("Graphics setting").value, QString("-"));
+        QCOMPARE(row("Power").value, QString("-"));   // no samples: not even mains or battery
+
+        Session shown = a;
+        shown.monitor = QString::fromUtf8("1920 × 1080 · 60 Hz");
+        shown.monitorScale = 125;
+        shown.hdr = "not supported";
+        shown.gpuSetting = "High performance";
+        shown.powerPlan = "Balanced";
+        shown.powerMode = "Best performance";
+        shown.overall.seconds = 200;
+        const auto value = [](const Session& s, const QString& label) {
+            for (const Row& r : detailRows(s)) {
+                if (r.label == label)
+                    return r.value;
+            }
+            return QString();
+        };
+        QCOMPARE(value(shown, "Monitor"), QString::fromUtf8("1920 × 1080 · 60 Hz, scale 125 %, HDR not supported"));
+        QCOMPARE(value(shown, "Graphics setting"), QString("High performance"));
+        QCOMPARE(value(shown, "Power"), QString("Balanced, Best performance, on mains power"));
+        shown.batterySeconds = 50;
+        QCOMPARE(value(shown, "Power"), QString("Balanced, Best performance, on battery 25 % of the time"));
+        shown.batterySeconds = 200;
+        shown.powerMode.clear();
+        QCOMPARE(value(shown, "Power"), QString("Balanced, on battery"));
+        shown.batterySeconds = 1;
+        QCOMPARE(value(shown, "Power"), QString("Balanced, on battery 1 % of the time"));   // never "0 %"
+        QCOMPARE(row("Warnings").value, QString("On battery (1 min 5 s); Old one"));
+        QCOMPARE(detailRows(b).size(), rows.size());   // the same lines, whatever is known
+
+        const auto compared = compareSessions(a, b);
+        QCOMPARE(compared.size(), rows.size());
+        const auto line = [&](const QString& label) {
+            const auto it = std::find_if(compared.begin(), compared.end(),
+                                         [&](const CompareRow& r) { return r.label == label; });
+            return it == compared.end() ? CompareRow{} : *it;
+        };
+        QCOMPARE(line("Average FPS").change, QString("+20 %"));
+        QCOMPARE(line("Average FPS").verdict, 1);
+        QCOMPARE(line("Slowest frame").change, QString("-50 %"));
+        QCOMPARE(line("Slowest frame").verdict, 1);       // a shorter frame is better
+        QCOMPARE(line("GPU, average").change, QString("+50 %"));
+        QCOMPARE(line("GPU, average").verdict, 0);        // more GPU is neither
+        QCOMPARE(line("Played").change, QString());
+        QCOMPARE(line("Played on").b, QString("Desk"));
+        QCOMPARE(line("Warnings").b, QString("none"));
+        QCOMPARE(compareSessions(b, a)[4].verdict, -1);   // the other way round: worse
+        QCOMPARE(compareSessions(a, a)[4].change, QString("same"));
     }
 
     void folderNames()

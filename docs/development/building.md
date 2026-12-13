@@ -1,4 +1,4 @@
-# Building WindowManager
+# Building window-manager
 
 ## Prerequisites
 
@@ -19,7 +19,7 @@ If Qt is installed elsewhere or at another version, edit `CMAKE_PREFIX_PATH` and
 Double-click **`scripts\build.cmd`**, or run it from any terminal:
 
 ```cmd
-C:\development\WindowManager\scripts\build.cmd
+C:\development\window-manager\scripts\build.cmd
 ```
 
 The script will:
@@ -33,7 +33,7 @@ The script will:
 The runnable executable is:
 
 ```
-build\windows-clang-debug\WindowManager.exe
+build\windows-clang-debug\window-manager.exe
 ```
 
 ### Qt DLLs are deployed on every build
@@ -56,8 +56,8 @@ uncommitted changes.
 From a VS Developer Command Prompt:
 
 ```cmd
-cd C:\development\WindowManager
-cmake --build build\windows-clang-debug --target WindowManager
+cd C:\development\window-manager
+cmake --build build\windows-clang-debug --target window-manager
 ```
 
 Or from any prompt, load the environment first:
@@ -72,7 +72,7 @@ cmake --build build\windows-clang-debug
 
 ## Tests
 
-Tests are built by default (turn off with `-DWINDOWMANAGER_BUILD_TESTS=OFF`).
+Tests are built by default (turn off with `-DWINDOW_MANAGER_BUILD_TESTS=OFF`).
 
 ```cmd
 cmake --build build\windows-clang-debug
@@ -126,7 +126,7 @@ sudo dnf install -y cmake ninja-build clang gcc-c++ qt6-qtbase-devel qt6-qtbase-
     qt6-qttools-devel libX11-devel libXrandr-devel libXext-devel libxcb-devel xterm git
 ```
 
-Then build and test as below and run `./build/linux/WindowManager` from the container. Steam games
+Then build and test as below and run `./build/linux/window-manager` from the container. Steam games
 are started on the host through `distrobox-host-exec xdg-open steam://...`. With little RAM, run
 `scripts/free-memory.sh` (`--close` closes browsers and IDEs) before starting a game.
 

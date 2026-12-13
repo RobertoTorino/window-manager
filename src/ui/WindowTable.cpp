@@ -57,7 +57,7 @@ WindowTable::WindowTable(QWidget* parent)
     });
 }
 
-void WindowTable::setWindows(const std::vector<WindowManager::WindowInfo>& windows, quintptr activeHwnd)
+void WindowTable::setWindows(const std::vector<WindowControl::WindowInfo>& windows, quintptr activeHwnd)
 {
     m_populating = true;
     const int scroll = verticalScrollBar()->value();

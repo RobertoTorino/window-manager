@@ -13,4 +13,4 @@
 
 ---
 
-**More in the online wiki:** [Games and launching](https://robertotorino.github.io/WindowManager/wiki/games-and-launching/) [Safety](https://robertotorino.github.io/WindowManager/wiki/safety/)
+**More in the online wiki:** [Games and launching](https://robertotorino.github.io/window-manager/wiki/games-and-launching/) [Safety](https://robertotorino.github.io/window-manager/wiki/safety/)

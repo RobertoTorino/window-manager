@@ -230,6 +230,8 @@ void readModes(const Path& p, DisplayModel::Monitor& m)
                   dm.dmDisplayFrequency > 1 ? static_cast<int>(dm.dmDisplayFrequency) : 0};
         m.orientation = static_cast<DisplayModel::Orientation>(dm.dmDisplayOrientation & 3);
         m.primary = dm.dmPosition.x == 0 && dm.dmPosition.y == 0;
+        m.x = dm.dmPosition.x;
+        m.y = dm.dmPosition.y;
     }
 
     for (DWORD i = 0;; ++i) {

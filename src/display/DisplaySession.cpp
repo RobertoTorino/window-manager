@@ -3,7 +3,7 @@
 #include "DisplayBackend.h"
 #include "config/AppConfig.h"
 #include "core/Logger.h"
-#include "window/WindowManager.h"
+#include "window/WindowControl.h"
 
 #include <QCoreApplication>
 #include <QFileInfo>
@@ -19,7 +19,7 @@ constexpr int kGoneTicks     = 3;    // gone this long = closed (a launcher may 
 
 QSettings uiSettings()
 {
-    return QSettings(QCoreApplication::applicationDirPath() + "/windowmanager.ini", QSettings::IniFormat);
+    return QSettings(QCoreApplication::applicationDirPath() + "/window-manager.ini", QSettings::IniFormat);
 }
 
 void log(const QString& text, bool warning = false)
@@ -200,7 +200,7 @@ void DisplaySession::persist()
 
 void DisplaySession::tick()
 {
-    if (WindowManager::isExeRunning(m_exePath)) {
+    if (WindowControl::isExeRunning(m_exePath)) {
         m_seenRunning = true;
         m_goneTicks = 0;
         return;

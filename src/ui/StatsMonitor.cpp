@@ -1,11 +1,11 @@
 #include "StatsMonitor.h"
 
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "core/Logger.h"
 #include "magpie/MagpieProcess.h"
 #include "magpie/MagpieRelease.h"
 #include "stats/StatsBackend.h"
-#include "window/WindowManager.h"
+#include "window/WindowControl.h"
 
 #include <QPointer>
 #include <QThreadPool>
@@ -22,7 +22,7 @@ constexpr qint64 kLogIntervalMs = 60'000;
 
 } // namespace
 
-StatsMonitor::StatsMonitor(WindowManagerController *controller, QObject *parent)
+StatsMonitor::StatsMonitor(AppController *controller, QObject *parent)
     : QObject(parent)
     , m_controller(controller)
 {
@@ -59,7 +59,7 @@ qint64 StatsMonitor::gamePid()
     if (exe.isEmpty() || (m_pidSearch.isValid() && m_pidSearch.elapsed() < kPidSearchMs))
         return 0;
     m_pidSearch.restart();
-    m_foundPid = WindowManager::runningPid(exe);
+    m_foundPid = WindowControl::runningPid(exe);
     return m_foundPid;
 }
 

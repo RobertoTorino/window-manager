@@ -3,6 +3,7 @@
 #include "ui/ReportCharts.h"
 #include "ui/SessionRecorder.h"
 #include "ui/Theme.h"
+#include "config/AppConfig.h"
 
 #include <QComboBox>
 #include <QDesktopServices>
@@ -14,6 +15,7 @@
 #include <QItemSelectionModel>
 #include <QJsonDocument>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
 #include <QSplitter>
@@ -49,7 +51,7 @@ std::optional<QJsonObject> readJson(const QString &path)
 
 } // namespace
 
-ReportsPanel::ReportsPanel(WindowManagerController *controller, QWidget *parent, bool compact)
+ReportsPanel::ReportsPanel(AppController *controller, QWidget *parent, bool compact)
     : ControlPanel(controller, parent)
     , m_compact(compact)
 {
@@ -65,10 +67,19 @@ ReportsPanel::ReportsPanel(WindowManagerController *controller, QWidget *parent,
     if (m_compact)
         larger = Theme::button("Larger view", this, nullptr, "The reports in a window of their own");
 
+    m_place = new QLineEdit(AppConfig::instance().reportPlace(), this);
+    m_place->setPlaceholderText("e.g. Laptop, on the TV");
+    m_place->setMaximumWidth(220);
+    m_place->setToolTip("Where you play: a label of your own, written into the sessions recorded from now on.\n"
+                        "The reports never hold the PC's name, your user name or folders.");
+
     auto *top = new QHBoxLayout;
     top->addWidget(new QLabel("Game", this));
     top->addWidget(m_game);
     top->addWidget(m_compare);
+    top->addSpacing(12);
+    top->addWidget(new QLabel("Played on", this));
+    top->addWidget(m_place);
     top->addStretch(1);
     top->addWidget(refreshButton);
     top->addWidget(folder);
@@ -79,18 +90,21 @@ ReportsPanel::ReportsPanel(WindowManagerController *controller, QWidget *parent,
     m_sessionsTable->setHorizontalHeaderLabels({"Started", "Played", "Avg FPS", "GPU", "Setups"});
     m_sessionsTable->verticalHeader()->hide();
     m_sessionsTable->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_sessionsTable->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_sessionsTable->setSelectionMode(QAbstractItemView::ExtendedSelection);   // two: compared in Details
+    m_sessionsTable->setToolTip("Pick a session. Ctrl+click a second one to compare the two under Details.");
     m_sessionsTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_sessionsTable->horizontalHeader()->setStretchLastSection(true);
     m_sessionsTable->setMinimumWidth(260);
 
-    // Right: the three views, picked with buttons
+    // Right: the four views, picked with buttons
     auto *viewRow = new QHBoxLayout;
-    const QString names[3] = {"Session", "Setups", "Pictures"};
-    const QString tips[3] = {"The picked session over time: FPS and GPU, coloured by setup",
+    const QString names[4] = {"Session", "Setups", "Pictures", "Details"};
+    const QString tips[4] = {"The picked session over time: FPS and GPU, coloured by setup",
                              "This game's setups compared over all its sessions",
-                             "The picture comparisons (Compare picture)"};
-    for (int i = 0; i < 3; ++i) {
+                             "The picture comparisons (Compare picture)",
+                             "The picked session line by line: frame times, the machine, warnings, what was done in "
+                             "the app.\nWith two sessions picked (Ctrl+click): the two side by side."};
+    for (int i = 0; i < 4; ++i) {
         m_viewButtons[i] = Theme::button(names[i], this, nullptr, tips[i]);
         m_viewButtons[i]->setCheckable(true);
         viewRow->addWidget(m_viewButtons[i]);
@@ -120,6 +134,14 @@ ReportsPanel::ReportsPanel(WindowManagerController *controller, QWidget *parent,
     m_views->addWidget(m_sessionChart);
     m_views->addWidget(m_setupChart);
     m_views->addWidget(pictures);
+    m_details = new QTableWidget(0, 2, this);
+    m_details->verticalHeader()->hide();
+    m_details->setSelectionMode(QAbstractItemView::NoSelection);
+    m_details->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_details->setWordWrap(false);
+    m_details->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+    m_details->verticalHeader()->setDefaultSectionSize(m_details->fontMetrics().height() + 12);
+    m_views->addWidget(m_details);
 
     auto *right = new QWidget(this);
     auto *rv = new QVBoxLayout(right);
@@ -149,10 +171,24 @@ ReportsPanel::ReportsPanel(WindowManagerController *controller, QWidget *parent,
     });
     if (larger)
         connect(larger, &QPushButton::clicked, this, &ReportsPanel::openLarger);
+    connect(m_place, &QLineEdit::editingFinished, this, [this]() {
+        AppConfig &config = AppConfig::instance();
+        if (m_place->text().trimmed() == config.reportPlace())
+            return;
+        config.setReportPlace(m_place->text());
+        config.save();
+        emit message(config.reportPlace().isEmpty() ? QString("Sessions are recorded without a place")
+                                                    : "Sessions are recorded as played on: " + config.reportPlace());
+    });
     connect(m_sessionsTable, &QTableWidget::itemSelectionChanged, this, [this]() {
         const auto rows = m_sessionsTable->selectionModel()->selectedRows();
         if (!rows.isEmpty())
-            showSession(rows.first().row());
+            showSession(m_sessionsTable->currentRow() >= 0 && m_sessionsTable->selectionModel()->isRowSelected(m_sessionsTable->currentRow())
+                            ? m_sessionsTable->currentRow()
+                            : rows.first().row());
+        showDetails();
+        if (!m_loading && rows.size() == 2)
+            showView(3);   // two picked: the comparison
     });
     connect(m_pictureList, &QListWidget::currentRowChanged, this, &ReportsPanel::showComparison);
     connect(m_pictureList, &QListWidget::itemDoubleClicked, this, [this]() {
@@ -266,6 +302,7 @@ void ReportsPanel::loadGame()
     else
         m_sessionChart->setSession({}, {}, {});
     m_loading = false;
+    showDetails();
     if (!m_comparisons.empty())
         m_pictureList->setCurrentRow(0);
     else
@@ -292,8 +329,66 @@ void ReportsPanel::showSession(int row)
 void ReportsPanel::showView(int index)
 {
     m_views->setCurrentIndex(index);
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 4; ++i)
         m_viewButtons[i]->setChecked(i == index);
+}
+
+void ReportsPanel::showDetails()
+{
+    std::vector<int> rows;
+    for (const QModelIndex &index : m_sessionsTable->selectionModel()->selectedRows()) {
+        if (index.row() < int(m_sessions.size()))
+            rows.push_back(index.row());
+    }
+    std::sort(rows.begin(), rows.end(), std::greater<>());   // newest first in the list: the older one first here
+    const auto fill = [this](int row, const QStringList &cells, int verdict = 0) {
+        for (int c = 0; c < cells.size(); ++c) {
+            auto *item = new QTableWidgetItem(cells[c]);
+            item->setToolTip(cells[c]);
+            if (c == 0)
+                item->setForeground(ReportColors::muted());
+            if (c == 3 && verdict)
+                item->setForeground(verdict > 0 ? QColor(0x4c, 0xaf, 0x50) : QColor(0xe0, 0x6c, 0x5a));
+            m_details->setItem(row, c, item);
+        }
+    };
+
+    m_details->clearContents();
+    if (rows.size() == 2) {
+        const Report::Session &a = m_sessions[size_t(rows[0])], &b = m_sessions[size_t(rows[1])];
+        const auto compared = Report::compareSessions(a, b);
+        m_details->setColumnCount(4);
+        m_details->setHorizontalHeaderLabels({"", a.start.toString("yyyy-MM-dd HH:mm"),
+                                              b.start.toString("yyyy-MM-dd HH:mm"), "Change"});
+        m_details->setRowCount(int(compared.size()));
+        for (int r = 0; r < int(compared.size()); ++r) {
+            const Report::CompareRow &row = compared[size_t(r)];
+            fill(r, {row.label, row.a, row.b, row.change}, row.verdict);
+        }
+    } else if (rows.size() == 1) {
+        const Report::Session &s = m_sessions[size_t(rows[0])];
+        const auto lines = Report::detailRows(s);
+        m_details->setColumnCount(2);
+        m_details->setHorizontalHeaderLabels({"", s.start.toString("yyyy-MM-dd HH:mm")});
+        m_details->setRowCount(int(lines.size() + s.actions.size()));
+        int r = 0;
+        for (const Report::Row &line : lines)
+            fill(r++, {line.label, line.value});
+        for (const Report::Action &action : s.actions)   // what was done in the app, by the session's clock
+            fill(r++, {QString("At %1:%2").arg(action.t / 60).arg(action.t % 60, 2, 10, QChar('0')), action.text});
+    } else {
+        m_details->setColumnCount(2);
+        m_details->setHorizontalHeaderLabels({"", ""});
+        m_details->setRowCount(1);
+        fill(0, {rows.empty() ? "Pick a session" : "Pick one session, or two to compare", ""});
+    }
+    // the labels and the change as wide as their text, the values share the rest (long ones: the tooltip)
+    QHeaderView *header = m_details->horizontalHeader();
+    header->setStretchLastSection(false);
+    header->setSectionResizeMode(QHeaderView::Stretch);
+    header->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    if (m_details->columnCount() == 4)
+        header->setSectionResizeMode(3, QHeaderView::ResizeToContents);
 }
 
 void ReportsPanel::showComparison(int row)

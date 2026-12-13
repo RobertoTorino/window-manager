@@ -138,11 +138,25 @@ struct GameStats
     std::optional<quint64> ram;        // working set, bytes
     std::optional<quint64> vram;       // dedicated video memory, bytes
     FrameRate fps;
+    std::vector<float> frameMs;        // the frame times since the previous update, ms (session reports)
     FpsSource fpsSource{FpsSource::Unsupported};
     QString   fpsError;
     Power     power;
     std::vector<Warning> warnings;
 };
+
+// The machine, for the session reports. Nothing that names it or its user.
+struct SystemInfo
+{
+    QString cpu;          // the processor's name; empty: not known
+    quint64 ramBytes{0};  // installed memory
+};
+
+// Frame times (ms) from the presents of one sample (ns, any order), going on from the last present of
+// the sample before (0: none, and updated). Gaps of kFrameGapMs and more are no frames (a paused or
+// loading game) and are left out; presents older than the last one are dropped.
+constexpr double kFrameGapMs = 1000;
+std::vector<float> frameTimesMs(std::vector<qint64> presentsNs, qint64& lastPresentNs);
 
 // Warnings for a slow game: on battery, battery saver, power-saving mode, rendering on an
 // integrated GPU while a dedicated one is there (only when the game uses the GPU, at least 10 %),
@@ -192,6 +206,7 @@ private:
     qint64 m_pid{0};
     std::optional<RawSample> m_previous;
     std::vector<qint64> m_presents;
+    qint64 m_lastPresent{0};   // for frameTimesMs
 };
 
 } // namespace Stats

@@ -26,6 +26,9 @@ public:
     // frame counter (an event trace), which needs administrator rights.
     virtual Stats::RawSample sample(qint64 pid) = 0;
 
+    // The processor and the installed memory (session reports).
+    virtual Stats::SystemInfo systemInfo() = 0;
+
     // Stops the frame counter. Called when the app closes.
     virtual void shutdown() = 0;
 

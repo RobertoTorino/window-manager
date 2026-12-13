@@ -1,11 +1,11 @@
 # Getting started
 
-WindowManager takes control of the windows of a game or emulator: true borderless full screen, exact sizes,
+window-manager takes control of the windows of a game or emulator: true borderless full screen, exact sizes,
 moving between monitors, a picture that fits the monitor, a sharper downscaled view, and the PC's display, GPU
 and power settings per game. On Linux (beta) it works for Steam games under Proton: see [Linux](linux.md).
 
 These pages have the highlights. Everything in full, with pictures, is in the
-[online wiki](https://robertotorino.github.io/WindowManager/) (also *Help > Online wiki*).
+[online wiki](https://robertotorino.github.io/window-manager/) (also *Help > Online wiki*).
 
 ## The first five minutes
 
@@ -26,4 +26,4 @@ These pages have the highlights. Everything in full, with pictures, is in the
 
 ---
 
-**More in the online wiki:** [First steps](https://robertotorino.github.io/WindowManager/wiki/getting-started/) [The main window](https://robertotorino.github.io/WindowManager/wiki/the-window/)
+**More in the online wiki:** [First steps](https://robertotorino.github.io/window-manager/wiki/getting-started/) [The main window](https://robertotorino.github.io/window-manager/wiki/the-window/)

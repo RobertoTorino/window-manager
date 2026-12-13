@@ -1,6 +1,6 @@
 #include "MagpiePanel.h"
 
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "config/AppConfig.h"
 #include "magpie/MagpieConfig.h"
 #include "magpie/MagpieSetup.h"
@@ -37,7 +37,7 @@ QStringList modeNames()
 
 } // namespace
 
-MagpiePanel::MagpiePanel(WindowManagerController* c, QWidget* parent)
+MagpiePanel::MagpiePanel(AppController* c, QWidget* parent)
     : ControlPanel(c, parent)
     , m_setup(new MagpieSetup(this))
     , m_clock(new QTimer(this))

@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 # Single source of truth for version — workflows read this with a regex
 set(APP_VERSION "0.1.10")
 
-project(WindowManager VERSION ${APP_VERSION} LANGUAGES CXX)
+project(window-manager VERSION ${APP_VERSION} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,7 +16,7 @@ set(CMAKE_AUTOUIC ON)
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Core Network)
 
-option(WINDOWMANAGER_BUILD_TESTS "Build unit tests" ON)
+option(WINDOW_MANAGER_BUILD_TESTS "Build unit tests" ON)
 
 set(WINDOW_MANAGER_SOURCES
     resources/resources.qrc
@@ -24,8 +24,8 @@ set(WINDOW_MANAGER_SOURCES
     src/main.cpp
     src/MainWindow.cpp
     src/MainWindow.h
-    src/WindowManagerController.cpp
-    src/WindowManagerController.h
+    src/AppController.cpp
+    src/AppController.h
     # Slice 1 – Logger
     src/core/Logger.h
     src/core/Logger.cpp
@@ -39,9 +39,9 @@ set(WINDOW_MANAGER_SOURCES
     # Slice 3 – MonitorHelper
     src/window/MonitorHelper.h
     src/window/MonitorHelper.cpp
-    # Slice 4 – WindowManager core
-    src/window/WindowManager.h
-    src/window/WindowManager.cpp
+    # Slice 4 – WindowControl core
+    src/window/WindowControl.h
+    src/window/WindowControl.cpp
     # Slice 5 – WindowStabilizer (implemented per platform below)
     src/window/WindowStabilizer.h
     # Operating-system access behind one interface; one backend per platform
@@ -190,15 +190,15 @@ set(WINDOW_MANAGER_SOURCES
 if(QT_VERSION_MAJOR GREATER_EQUAL 6)
     qt_standard_project_setup()
 
-    qt_add_executable(WindowManager
+    qt_add_executable(window-manager
         WIN32
         ${WINDOW_MANAGER_SOURCES}
     )
 else()
-    add_executable(WindowManager WIN32 ${WINDOW_MANAGER_SOURCES})
+    add_executable(window-manager WIN32 ${WINDOW_MANAGER_SOURCES})
 endif()
 
-target_link_libraries(WindowManager
+target_link_libraries(window-manager
     PRIVATE
         Qt${QT_VERSION_MAJOR}::Widgets
     Qt${QT_VERSION_MAJOR}::Core
@@ -215,11 +215,11 @@ add_custom_target(buildinfo ALL
     COMMAND ${BUILDINFO_COMMAND}
     BYPRODUCTS ${BUILDINFO_HEADER}
     COMMENT "Updating build info")
-add_dependencies(WindowManager buildinfo)
+add_dependencies(window-manager buildinfo)
 
-target_include_directories(WindowManager PRIVATE src ${BUILDINFO_DIR})
+target_include_directories(window-manager PRIVATE src ${BUILDINFO_DIR})
 
-target_compile_definitions(WindowManager
+target_compile_definitions(window-manager
     PRIVATE
         APP_VERSION_STR="${APP_VERSION}"
         $<$<CONFIG:Debug>:QT_QML_DEBUG>
@@ -228,25 +228,25 @@ target_compile_definitions(WindowManager
 if(UNIX AND NOT APPLE)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb)
-    target_link_libraries(WindowManager PRIVATE PkgConfig::XCB)
+    target_link_libraries(window-manager PRIVATE PkgConfig::XCB)
 endif()
 
 if(WIN32)
-    target_compile_definitions(WindowManager PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(WindowManager PRIVATE user32 gdi32 dwmapi d3d12 dxgi dxva2 wbemuuid ole32 oleaut32
+    target_compile_definitions(window-manager PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(window-manager PRIVATE user32 gdi32 dwmapi d3d12 dxgi dxva2 wbemuuid ole32 oleaut32
                                                 pdh powrprof advapi32)
 endif()
 
 # Copy the Qt runtime next to the exe after every build so it starts without
 # Qt's bin directory on PATH (e.g. when double-clicked from Explorer).
 if(WIN32 AND TARGET Qt6::windeployqt)
-    add_custom_command(TARGET WindowManager POST_BUILD
+    add_custom_command(TARGET window-manager POST_BUILD
         COMMAND Qt6::windeployqt --no-translations --no-compiler-runtime
-                "$<TARGET_FILE:WindowManager>"
+                "$<TARGET_FILE:window-manager>"
         COMMENT "Deploying Qt runtime")
 endif()
 
-install(TARGETS WindowManager
+install(TARGETS window-manager
     BUNDLE DESTINATION .
     RUNTIME DESTINATION bin
 )
@@ -254,7 +254,7 @@ install(TARGETS WindowManager
 # ---------------------------------------------------------------------------
 # Tests (QtTest + CTest):  ctest --test-dir <build> --output-on-failure
 # ---------------------------------------------------------------------------
-if(WINDOWMANAGER_BUILD_TESTS)
+if(WINDOW_MANAGER_BUILD_TESTS)
     find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Test)
     enable_testing()
 
@@ -284,14 +284,14 @@ if(WINDOWMANAGER_BUILD_TESTS)
     add_wm_test(tst_appconfig   src/config/AppConfig.cpp src/core/Logger.cpp src/display/DisplayModel.cpp
                                 src/gameconfig/GameConfigModel.cpp src/core/IniText.cpp
                                 src/magpie/MagpieConfig.cpp)
-    # WindowManager and MonitorHelper against a fake PlatformBackend (no real windows)
-    add_wm_test(tst_windowmanager
-                src/window/WindowManager.cpp src/window/MonitorHelper.cpp
+    # WindowControl and MonitorHelper against a fake PlatformBackend (no real windows)
+    add_wm_test(tst_windowcontrol
+                src/window/WindowControl.cpp src/window/MonitorHelper.cpp
                 src/window/KillPlanner.cpp src/window/FitCalculator.cpp src/window/SteamMatch.cpp
                 src/platform/PlatformBackend.cpp
                 src/config/AppConfig.cpp src/core/Logger.cpp src/display/DisplayModel.cpp
                 src/gameconfig/GameConfigModel.cpp src/core/IniText.cpp src/magpie/MagpieConfig.cpp)
-    target_link_libraries(tst_windowmanager PRIVATE Qt${QT_VERSION_MAJOR}::Gui)
+    target_link_libraries(tst_windowcontrol PRIVATE Qt${QT_VERSION_MAJOR}::Gui)
     # Steam library parsing, a fake Steam folder, and the sync into the saved games
     add_wm_test(tst_steamlibrary
                 src/window/SteamLibrary.cpp src/ui/GameRegistry.cpp

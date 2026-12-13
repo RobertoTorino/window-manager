@@ -30,7 +30,7 @@ class HelixPanel : public ControlPanel
     Q_OBJECT
 
 public:
-    explicit HelixPanel(WindowManagerController* controller, QWidget* parent = nullptr);
+    explicit HelixPanel(AppController* controller, QWidget* parent = nullptr);
 
     bool updateAvailable() const;
 

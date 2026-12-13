@@ -45,6 +45,8 @@ struct Monitor
     QString name;         // "DELL U2720Q"
     bool    primary{false};
     bool    internal{false};   // laptop panel
+    int     x{0};              // where it is on the desktop (its top left corner, physical pixels)
+    int     y{0};
 
     Mode              mode;          // current, as shown (portrait: taller than wide)
     Orientation       orientation{Orientation::Landscape};

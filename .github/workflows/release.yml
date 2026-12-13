@@ -1,4 +1,4 @@
-# Stable Release Workflow for WindowManager (C++/Qt)
+# Stable Release Workflow for window-manager (C++/Qt)
 # Triggers automatically on push/merge to the 'main' branch
 
 name: CI Build and Release
@@ -40,10 +40,10 @@ jobs:
 
       - name: Build (Release)
         run: >
-          cmake --build build --config Release --target WindowManager
+          cmake --build build --config Release --target window-manager
 
       - name: Deploy Qt DLLs
-        run: windeployqt6 build\Release\WindowManager.exe
+        run: windeployqt6 build\Release\window-manager.exe
 
       # --- Generate Auto-Tag from CMakeLists.txt ---
       - name: Generate Version Tag
@@ -82,12 +82,12 @@ jobs:
           $root = "$env:GITHUB_WORKSPACE"
           
           $buildDir = Join-Path $root 'build\Release'
-          $outDir   = Join-Path $root "WindowManager-release"
+          $outDir   = Join-Path $root "window-manager-release"
           
           New-Item -ItemType Directory -Path $outDir -Force | Out-Null
           
           # Executable
-          Copy-Item "$buildDir\WindowManager.exe" $outDir -Force
+          Copy-Item "$buildDir\window-manager.exe" $outDir -Force
           # Qt runtime DLLs deployed by windeployqt6
           Copy-Item "$buildDir\*.dll" $outDir -Force
           # Qt platforms directory (for qwindows.dll)
@@ -100,12 +100,12 @@ jobs:
           Copy-Item "$root\LICENSE*" $outDir -Force
           
           # Compress to ZIP
-          $zip = "$root\WindowManager-$env:RELEASE_TAG.zip"
+          $zip = "$root\window-manager-$env:RELEASE_TAG.zip"
           Compress-Archive -Path "$outDir\*" -DestinationPath $zip -Force
           
           # SHA256 checksum (two-space separator matches sha256sum standard)
-          $hash = (Get-FileHash "$outDir\WindowManager.exe" -Algorithm SHA256).Hash.ToUpper()
-          Set-Content -Path "$root\WindowManager-$env:RELEASE_TAG.sha256" -Value "$hash  WindowManager.exe"
+          $hash = (Get-FileHash "$outDir\window-manager.exe" -Algorithm SHA256).Hash.ToUpper()
+          Set-Content -Path "$root\window-manager-$env:RELEASE_TAG.sha256" -Value "$hash  window-manager.exe"
 
 
       # --- Auto Version Bump (commit message) ---
@@ -154,11 +154,11 @@ jobs:
           body: |
             Automated stable release.
             
-            Download and extract the ZIP before running WindowManager.
+            Download and extract the ZIP before running window-manager.
             Verify the SHA256 checksum with the included .sha256 file.
           files: |
-            WindowManager-*.zip
-            WindowManager-*.sha256
+            window-manager-*.zip
+            window-manager-*.sha256
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -166,5 +166,5 @@ jobs:
       - name: Generate SLSA Provenance
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: WindowManager-*.zip
+          subject-path: window-manager-*.zip
           

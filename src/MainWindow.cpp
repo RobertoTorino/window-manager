@@ -1,6 +1,6 @@
 #include "MainWindow.h"
 
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "config/AppConfig.h"
 #include "core/BuildInfo.h"
 #include "core/Logger.h"
@@ -84,7 +84,7 @@ constexpr int kOverlayHotkey = 5;
 
 QSettings uiSettings()
 {
-    return QSettings(QCoreApplication::applicationDirPath() + "/windowmanager.ini",
+    return QSettings(QCoreApplication::applicationDirPath() + "/window-manager.ini",
                      QSettings::IniFormat);
 }
 
@@ -92,7 +92,7 @@ QSettings uiSettings()
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
-    , m_controller(new WindowManagerController(this))
+    , m_controller(new AppController(this))
     , m_snapshots(new SnapshotCapture(m_controller, this))
     , m_view(new ScaledView(this))
     , m_display(new DisplaySession(this))
@@ -110,12 +110,12 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_gameBar, &GameBar::startRequested,   this, &MainWindow::startSelectedGame);
     connect(m_gameBar, &GameBar::restartRequested, this, &MainWindow::restartSelectedGame);
     connect(m_gameBar, &GameBar::killRequested,    this, &MainWindow::killSelectedGame);
-    connect(m_gameBar, &GameBar::gameChosen,       m_controller, &WindowManagerController::setTargetExecutable);
+    connect(m_gameBar, &GameBar::gameChosen,       m_controller, &AppController::setTargetExecutable);
 
     // Table and controller
-    connect(m_table, &WindowTable::windowChosen, m_controller, &WindowManagerController::setActiveWindow);
-    connect(m_controller, &WindowManagerController::statusChanged, this, &MainWindow::refresh);
-    connect(m_controller, &WindowManagerController::fitProposed, this, [this](bool automatic) {
+    connect(m_table, &WindowTable::windowChosen, m_controller, &AppController::setActiveWindow);
+    connect(m_controller, &AppController::statusChanged, this, &MainWindow::refresh);
+    connect(m_controller, &AppController::fitProposed, this, [this](bool automatic) {
         // Magpie scales a windowed game; a borderless fit would stop it (see MagpieSession). Asked for by
         // hand (Fit to monitor), the dialog still opens.
         if (automatic && m_magpieSession->handles(m_controller->targetExecutable())) {
@@ -157,6 +157,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_reports, &ReportsPanel::message, this, [this](const QString &text) { m_detailLabel->setText(text); });
     connect(m_reports, &ReportsPanel::compareRequested, this, &MainWindow::comparePicture);
     connect(m_recorder, &SessionRecorder::sessionSaved, m_reports, &ReportsPanel::showGame);
+    connect(m_controller, &AppController::statusChanged, m_recorder,
+            [this]() { m_recorder->noteAction(m_controller->statusText()); });
     connect(m_pictureCompare, &PictureCompare::captureStarting, this, [this]() {
         // nothing of this app over the game's picture while it is captured
         m_hiddenForCompare = isVisible();
@@ -209,7 +211,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_keepOffTimer->setSingleShot(true);
     m_keepOffTimer->setInterval(400);
     connect(m_keepOffTimer, &QTimer::timeout, this, &MainWindow::keepOffGameMonitor);
-    connect(m_controller, &WindowManagerController::statusChanged, m_keepOffTimer, qOverload<>(&QTimer::start));
+    connect(m_controller, &AppController::statusChanged, m_keepOffTimer, qOverload<>(&QTimer::start));
     connect(m_view, &ScaledView::runningChanged, m_keepOffTimer, qOverload<>(&QTimer::start));
     if (m_watch)
         connect(m_watch, &GameWatch::windowsChanged, m_keepOffTimer, qOverload<>(&QTimer::start));
@@ -217,9 +219,9 @@ MainWindow::MainWindow(QWidget *parent)
     // The window list follows the game by itself: at once when the game watch sees a window change or
     // the game start / stop, else every 3 s (also on systems without the watch). Scan does it on demand.
     if (m_watch)
-        connect(m_watch, &GameWatch::windowsChanged, m_controller, &WindowManagerController::refreshWindows);
+        connect(m_watch, &GameWatch::windowsChanged, m_controller, &AppController::refreshWindows);
     if (m_monitor)
-        connect(m_monitor, &StatsMonitor::gameChanged, m_controller, &WindowManagerController::refreshWindows);
+        connect(m_monitor, &StatsMonitor::gameChanged, m_controller, &AppController::refreshWindows);
     m_listTimer = new QTimer(this);
     m_listTimer->setInterval(3000);
     connect(m_listTimer, &QTimer::timeout, this, [this]() {
@@ -463,7 +465,7 @@ void MainWindow::buildUi()
     // The floating bar the app minimizes to
     m_mini = new MiniBar;
     connect(m_mini, &MiniBar::restoreRequested, this, &MainWindow::restoreFromMiniBar);
-    connect(m_mini, &MiniBar::focusGameRequested, m_controller, &WindowManagerController::focusTarget);
+    connect(m_mini, &MiniBar::focusGameRequested, m_controller, &AppController::focusTarget);
     connect(m_mini, &MiniBar::exitRequested, this, &QWidget::close);
 }
 
@@ -491,13 +493,13 @@ QWidget *MainWindow::buildActionRow()
         h->addWidget(b);
 
     auto *c = m_controller;
-    connect(scan,              &QPushButton::clicked, c, &WindowManagerController::scanWindows);
-    connect(m_monitor1Button,  &QPushButton::clicked, c, &WindowManagerController::moveToMonitor1);
-    connect(m_monitor2Button,  &QPushButton::clicked, c, &WindowManagerController::moveToMonitor2);
-    connect(m_stabilityButton, &QPushButton::clicked, c, &WindowManagerController::toggleStabilizer);
-    connect(focus,             &QPushButton::clicked, c, &WindowManagerController::focusTarget);
-    connect(destroy,           &QPushButton::clicked, c, &WindowManagerController::destroyWindow);
-    connect(reset,             &QPushButton::clicked, c, &WindowManagerController::resetAll);
+    connect(scan,              &QPushButton::clicked, c, &AppController::scanWindows);
+    connect(m_monitor1Button,  &QPushButton::clicked, c, &AppController::moveToMonitor1);
+    connect(m_monitor2Button,  &QPushButton::clicked, c, &AppController::moveToMonitor2);
+    connect(m_stabilityButton, &QPushButton::clicked, c, &AppController::toggleStabilizer);
+    connect(focus,             &QPushButton::clicked, c, &AppController::focusTarget);
+    connect(destroy,           &QPushButton::clicked, c, &AppController::destroyWindow);
+    connect(reset,             &QPushButton::clicked, c, &AppController::resetAll);
     connect(kill,              &QPushButton::clicked, this, &MainWindow::shutdownTarget);
     return row;
 }
@@ -543,9 +545,9 @@ void MainWindow::buildMenus()
     connect(m_confirmKillAction, &QAction::toggled, this, [this](bool on) { m_confirmKill = on; });
     m_fitCheckAction = view->addAction("Check window &fit after launching a game");
     m_fitCheckAction->setCheckable(true);
-    connect(m_fitCheckAction, &QAction::toggled, m_controller, &WindowManagerController::setFitCheckEnabled);
+    connect(m_fitCheckAction, &QAction::toggled, m_controller, &AppController::setFitCheckEnabled);
     view->addAction("Fit window to &monitor...", QKeySequence(Qt::CTRL | Qt::Key_F),
-                    m_controller, &WindowManagerController::requestFitCheck);
+                    m_controller, &AppController::requestFitCheck);
     if (m_overlay) {
         auto *overlay = view->addMenu("Game &info overlay");
         m_overlayAction = overlay->addAction("&Show over the game\tCtrl+Alt+I");
@@ -723,11 +725,11 @@ void MainWindow::launchGame(const QString &exePath)
     };
 
     QStringList running;   // paths
-    if (WindowManagerController::isRunning(exePath))
+    if (AppController::isRunning(exePath))
         running << exePath;
     for (const auto &game : AppConfig::instance().games())
         if (QDir::cleanPath(game.applicationPath).compare(QDir::cleanPath(exePath), Qt::CaseInsensitive) != 0
-            && WindowManagerController::isRunning(game.applicationPath))
+            && AppController::isRunning(game.applicationPath))
             running << game.applicationPath;
 
     if (!running.isEmpty()) {
@@ -1249,6 +1251,7 @@ void MainWindow::updatePicture()
     Picture::Facts f;
     f.gameRunning = stats.running;
     QRect monitor;   // the game's monitor, physical pixels
+    QRect window;    // the game's whole window, as the window list has it
     if (f.gameRunning) {
         if (++m_pictureTicks % 10 == 1)   // the Game config tab may have written the files meanwhile
             readGameFiles();
@@ -1260,6 +1263,10 @@ void MainWindow::updatePicture()
         f.monitorHz = w.monitorHz;
         f.maximized = w.maximized;
         f.fullScreen = w.fullScreen;
+        for (const WindowControl::WindowInfo &info : m_controller->scannedWindows()) {
+            if (info.hwnd == hwnd && f.windowFound)
+                window = QRect(info.x, info.y, info.w, info.h);
+        }
         f.monitorIndex = gameMonitorIndex();
         if (const auto m = MonitorHelper::getMonitorGeometry(f.monitorIndex)) {
             monitor = QRect(m->x, m->y, m->w, m->h);
@@ -1305,7 +1312,7 @@ void MainWindow::updatePicture()
 
     const Picture::Result r = Picture::evaluate(f);
     if (m_recorder)
-        m_recorder->add(m_controller->targetExecutable(), f, r, stats);
+        m_recorder->add(m_controller->targetExecutable(), f, r, stats, monitor, window);
     m_scalerLabel->setText(f.gameRunning ? r.status : QString());
     QStringList problems(r.problems.begin(), r.problems.end());
     m_scalerLabel->setToolTip(problems.join("\n\n"));
@@ -1338,7 +1345,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     if (m_recorder)
         m_recorder->finish();
     releaseForeground();
-    m_display->restore("WindowManager closed");
+    m_display->restore("window-manager closed");
     QSettings settings = uiSettings();
     settings.setValue("geometry", saveGeometry());
     settings.setValue("alwaysOnTop", windowFlags().testFlag(Qt::WindowStaysOnTopHint));

@@ -12,9 +12,9 @@
 class QImage;
 
 /**
- * Everything WindowManager needs from the operating system, as plain operations.
+ * Everything WindowControl needs from the operating system, as plain operations.
  *
- * WindowManager, MonitorHelper and the controller hold the policy (which window is
+ * WindowControl, MonitorHelper and the controller hold the policy (which window is
  * the game, how to fit it, what to kill) and call this interface for the mechanism
  * (list windows, move one, read a process). There is one implementation per platform
  * under src/platform/<name>/; platform() returns it.

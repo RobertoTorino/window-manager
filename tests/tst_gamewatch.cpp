@@ -108,8 +108,8 @@ private slots:
     {
         QCOMPARE(foregroundLine(Owner::Game, "TekkenGame-Win64-Shipping.exe", "TEKKEN 7"),
                  QString("Foreground: TekkenGame-Win64-Shipping.exe 'TEKKEN 7' (the game)"));
-        QCOMPARE(foregroundLine(Owner::ThisApp, "WindowManager.exe", "WindowManager 0.1.6"),
-                 QString("Foreground: WindowManager 'WindowManager 0.1.6' (this app)"));
+        QCOMPARE(foregroundLine(Owner::ThisApp, "window-manager.exe", "window-manager 0.1.6"),
+                 QString("Foreground: window-manager 'window-manager 0.1.6' (this app)"));
         QCOMPARE(foregroundLine(Owner::Other, "chrome.exe", "My bank - Chrome"),
                  QString("Foreground: chrome.exe (another program)"));
         QCOMPARE(foregroundLine(Owner::Other, {}, {}), QString("Foreground: unknown program (another program)"));

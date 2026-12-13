@@ -124,7 +124,7 @@ private slots:
     void ignoredAndSelfAreNeverKilled()
     {
         std::vector<ProcInfo> procs{
-            proc(1, 4, 10, "windowmanager.exe"),
+            proc(1, 4, 10, "window-manager.exe"),
             proc(500, 1, 20, "explorer.exe"),
         };
         Request r = baseRequest();

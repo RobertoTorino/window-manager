@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QString>
 
-class WindowManagerController;
+class AppController;
 
 /**
  * Picture comparison (Reports tab): is Magpie's upscaling sharper than a plain stretch?
@@ -22,7 +22,7 @@ class PictureCompare : public QObject
     Q_OBJECT
 
 public:
-    explicit PictureCompare(WindowManagerController *controller, QObject *parent = nullptr);
+    explicit PictureCompare(AppController *controller, QObject *parent = nullptr);
 
     bool busy() const { return m_busy; }
     void start(const QString &game, const QString &scalerName);   // scalerName: "Magpie FSR"
@@ -36,7 +36,7 @@ private:
     void capture();
     void fail(const QString &text);
 
-    WindowManagerController *m_controller;
+    AppController *m_controller;
     bool    m_busy{false};
     QString m_game;
     QString m_scaler;

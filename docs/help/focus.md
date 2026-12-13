@@ -17,4 +17,4 @@ and two keys work from anywhere (Windows only):
 
 ---
 
-**More in the online wiki:** [Focus, mouse and hotkeys](https://robertotorino.github.io/WindowManager/wiki/focus-and-hotkeys/)
+**More in the online wiki:** [Focus, mouse and hotkeys](https://robertotorino.github.io/window-manager/wiki/focus-and-hotkeys/)

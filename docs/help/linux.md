@@ -10,4 +10,4 @@ On Linux the app works for Steam games under Proton, in Bazzite's Desktop Mode (
 
 ---
 
-**More in the online wiki:** [Linux](https://robertotorino.github.io/WindowManager/wiki/linux/)
+**More in the online wiki:** [Linux](https://robertotorino.github.io/window-manager/wiki/linux/)

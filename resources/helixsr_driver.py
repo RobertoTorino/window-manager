@@ -1,10 +1,10 @@
-# Used by WindowManager: puts HelixSR into one game folder (or takes it out again) by calling the
+# Used by window-manager: puts HelixSR into one game folder (or takes it out again) by calling the
 # functions of the HelixSR setup it ships with. HelixSR's own files are not changed.
 #
 #   python helixsr_driver.py <HelixSR folder> install|remove <game folder>
 #
 # Exit code 2 (with a "driver-incompatible:" line) means HelixSR's installer no longer has the
-# functions this script uses, i.e. a newer HelixSR changed it; WindowManager then switches installing off.
+# functions this script uses, i.e. a newer HelixSR changed it; window-manager then switches installing off.
 import sys
 from pathlib import Path
 

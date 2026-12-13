@@ -16,13 +16,13 @@
  */
 namespace Magpie {
 
-// Profiles this app writes are named "WindowManager: <game>"; Magpie's other profiles are left alone.
-inline const QString kProfilePrefix = QStringLiteral("WindowManager: ");
+// Profiles this app writes are named "window-manager: <game>"; Magpie's other profiles are left alone.
+inline const QString kProfilePrefix = QStringLiteral("window-manager: ");
 
 // The config of a portable Magpie: config/config.json next to Magpie.exe (its existence makes Magpie portable).
 inline const QString kPortableConfig = QStringLiteral("config/config.json");
 
-// A game's Magpie choice (Magpie tab), saved with the game in windowmanager.json.
+// A game's Magpie choice (Magpie tab), saved with the game in window-manager.json.
 struct GameSettings
 {
     QString mode;        // a scaling mode name ("FSR"); empty: Magpie is not used for this game

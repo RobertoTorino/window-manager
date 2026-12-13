@@ -1,10 +1,10 @@
-site_name: WindowManager
+site_name: window-manager
 site_description: Tame the windows of games and emulators on Windows, and of Proton games on Linux (beta).
-site_url: https://robertotorino.github.io/WindowManager/
-repo_url: https://github.com/RobertoTorino/WindowManager
-repo_name: RobertoTorino/WindowManager
+site_url: https://robertotorino.github.io/window-manager/
+repo_url: https://github.com/RobertoTorino/window-manager
+repo_name: RobertoTorino/window-manager
 edit_uri: edit/main/docs/
-copyright: WindowManager is free software under the GPL-3.0. Not affiliated with Microsoft, NVIDIA, AMD, Intel, Valve or any game publisher.
+copyright: window-manager is free software under the GPL-3.0. Not affiliated with Microsoft, NVIDIA, AMD, Intel, Valve or any game publisher.
 docs_dir: docs
 # docs/help/ holds the short in-app help pages (embedded in the exe); the wiki has the full pages.
 exclude_docs: |
@@ -52,8 +52,8 @@ extra_css:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/RobertoTorino/WindowManager
-      name: WindowManager on GitHub
+      link: https://github.com/RobertoTorino/window-manager
+      name: window-manager on GitHub
 
 markdown_extensions:
   - admonition

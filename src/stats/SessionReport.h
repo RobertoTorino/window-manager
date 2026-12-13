@@ -18,10 +18,11 @@
  * comparison (Magpie against a plain stretch of the same frame) is kept as compare-<time>.json + .png.
  *
  * No private data: the game's name and exe file name only, no user names, paths, PC name or serials.
+ * "Where it was played" is a label the user types (Session::place).
  */
 namespace Report {
 
-constexpr int kSchemaVersion = 1;
+constexpr int kSchemaVersion = 2;   // 2: frame times, system, place, warnings with seconds, actions
 constexpr int kMinSessionSeconds = 10;   // shorter sessions are not kept
 
 // One second of a session. -1: not known.
@@ -75,6 +76,73 @@ struct Segment
 std::vector<Segment> segmentsOf(const std::vector<Sample>& samples);
 Segment overallOf(const std::vector<Sample>& samples);
 
+// Frame times of a session (or any list of them), ms. -1 / 0 frames: nothing measured.
+struct FrameStats
+{
+    qint64 frames{0};
+    double avgMs{-1};
+    double p50Ms{-1};      // median
+    double p95Ms{-1};
+    double p99Ms{-1};
+    double p999Ms{-1};
+    double worstMs{-1};
+    double low1Fps{-1};    // the frame rate of the slowest 1 % of the frames
+    double low01Fps{-1};   // ... of the slowest 0.1 %
+};
+FrameStats frameStats(std::vector<float> frameMs);
+
+// The machine, without anything that names it or its user.
+struct System
+{
+    QString cpu;           // "Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz"
+    int     threads{0};
+    double  ramMb{-1};
+    QString os;            // "Windows 11 Version 25H2"
+    QString gpuDriver;     // of the card the game rendered on
+};
+
+struct Warned
+{
+    QString text;
+    int     seconds{0};    // how long it was shown
+    bool operator==(const Warned&) const = default;
+};
+
+struct Action
+{
+    int     t{0};          // seconds since the session started
+    QString text;          // the status line of what the user did in the app
+    bool operator==(const Action&) const = default;
+};
+constexpr int kMaxActions = 300;
+
+// The game's window as it was for a while: where, how big, in what mode.
+struct GameWindow
+{
+    int     monitor{0};    // 1-based; 0: not known
+    int     x{0};          // the whole window on the desktop, physical pixels
+    int     y{0};
+    int     w{0};
+    int     h{0};
+    QString mode;          // see windowMode
+    int     seconds{0};    // how long it stayed like this
+    bool sameAs(const GameWindow& o) const
+    {
+        return monitor == o.monitor && x == o.x && y == o.y && w == o.w && h == o.h && mode == o.mode;
+    }
+    bool operator==(const GameWindow&) const = default;
+};
+constexpr int kMaxWindows = 40;
+
+// "Borderless full screen", "Maximized", "Windowed"; behind the downscaled view (the window is parked
+// off-screen meanwhile): "Downscaled view 50 %" with the view's scale.
+QString windowMode(bool fullScreen, bool maximized, bool downscaledView, int viewPercent);
+// One more second of the window as it is now: counted with the same state seen before, else added
+// (first seen first; after kMaxWindows states new ones are dropped).
+void countWindow(std::vector<GameWindow>& windows, GameWindow now);
+// "1920 × 1080 at 0, -1080 on monitor 2, borderless full screen"
+QString windowText(const GameWindow& w);
+
 struct Session
 {
     QString   game;           // the saved name
@@ -85,11 +153,49 @@ struct Session
     QString   appVersion;
     QString   gpuName;
     QString   monitor;        // "1920 × 1080 · 120 Hz"
+    int       monitorScale{0};    // Windows' scale of that monitor, percent; 0: not known
+    QString   hdr;                // "on", "off", "not supported"; empty: not known
+    QString   gpuSetting;         // Windows' graphics setting for the game: "High performance"; empty: not known
+    QString   powerPlan;          // "Balanced"; empty: not known
+    QString   powerMode;          // Windows 11's power mode: "Best performance"; empty: not known
+    int       batterySeconds{0};  // of the recorded seconds, how many on battery (summarize)
     QString   samplesFile;    // file name next to the JSON
-    QStringList warnings;
+    QString   place;          // where it was played: a label the user chose ("Laptop, on the TV")
+    System    system;
+    FrameStats frames;
+    std::vector<Warned> warnings;
+    std::vector<Action> actions;
+    std::vector<GameWindow> windows;   // the game's window, each state it was in
     std::vector<Segment> segments;
     Segment   overall;
 };
+
+// "45 s", "2 min 5 s", "1 h 2 min"
+QString duration(qint64 seconds);
+
+// A session as label / value lines (Reports tab, Details), always the same lines in the same order
+// ("-" where nothing is known). number: the value behind it, -1 if there is none to compare;
+// better: +1 higher is better, -1 lower is better, 0 neither.
+struct Row
+{
+    QString label;
+    QString value;
+    double  number{-1};
+    int     better{0};
+};
+std::vector<Row> detailRows(const Session& s);
+
+// Two sessions line by line. change: "+12 %" of b against a where both have a number; verdict: +1 b is
+// better, -1 b is worse, 0 the same (under 1 %) or not a matter of better.
+struct CompareRow
+{
+    QString label;
+    QString a;
+    QString b;
+    QString change;
+    int     verdict{0};
+};
+std::vector<CompareRow> compareSessions(const Session& a, const Session& b);
 
 Session summarize(Session meta, const std::vector<Sample>& samples);   // fills segments and overall
 

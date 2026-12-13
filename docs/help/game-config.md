@@ -15,4 +15,4 @@ for Unreal Engine 4 games with loose config files (Tekken 7's arcade builds).
 
 ---
 
-**More in the online wiki:** [Game config](https://robertotorino.github.io/WindowManager/wiki/game-config/)
+**More in the online wiki:** [Game config](https://robertotorino.github.io/window-manager/wiki/game-config/)

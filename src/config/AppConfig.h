@@ -69,6 +69,10 @@ public:
     void saveGame(const GameEntry& game);
     void removeGame(const QString& applicationPath);   // keeps the window profile
 
+    // Where the games are played: a label the user types, written into the session reports
+    QString reportPlace() const { return m_reportPlace; }
+    void    setReportPlace(const QString& place) { m_reportPlace = place.trimmed(); }
+
     // Per-exe window profiles
     std::optional<WindowProfile> getWindowProfile(const QString& exePath) const;
     void saveWindowProfile(const QString& exePath, int x, int y, int w, int h);
@@ -87,6 +91,7 @@ private:
 
     QString                       m_configPathOverride;
     QString                       m_currentExePath;
+    QString                       m_reportPlace;
     QHash<QString, GameEntry>     m_games;
     QHash<QString, WindowProfile> m_profiles;
 };

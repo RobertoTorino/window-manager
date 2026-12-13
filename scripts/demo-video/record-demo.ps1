@@ -1,5 +1,5 @@
 <#
-Records the demo video (wiki home page, YouTube): a one-minute tour of WindowManager with a stand-in game.
+Records the demo video (wiki home page, YouTube): a one-minute tour of window-manager with a stand-in game.
 
   pwsh scripts/demo-video/record-demo.ps1                # record, edit, write build/demo-video/
   pwsh scripts/demo-video/record-demo.ps1 -UpdateDocs    # also replace docs/assets/video/demo.mp4 + poster
@@ -8,7 +8,7 @@ Records the demo video (wiki home page, YouTube): a one-minute tour of WindowMan
 The tour (what is clicked, and each step's caption) is in the "Record" section; the title and end cards in "Edit".
 
 It copies the built app to a separate folder (-DemoDir, default C:\WMDemo: a path without your user name,
-because the app shows the game's path) with its own windowmanager.json, so your own setup is not touched.
+because the app shows the game's path) with its own window-manager.json, so your own setup is not touched.
 It records a second monitor (by default the first one that is not the main one) and moves the real mouse
 there for about a minute: keep your hands off the mouse and keyboard until it says it is done.
 Needs ffmpeg (winget install Gyan.FFmpeg) and the .NET Framework C# compiler (part of Windows).
@@ -36,7 +36,7 @@ if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {   # installed in 
 if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { throw 'ffmpeg not found: winget install Gyan.FFmpeg' }
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if (-not (Test-Path $csc)) { throw "C# compiler not found: $csc" }
-if (-not (Test-Path "$BuildDir\WindowManager.exe")) { throw "No WindowManager.exe in ${BuildDir}: build first" }
+if (-not (Test-Path "$BuildDir\window-manager.exe")) { throw "No window-manager.exe in ${BuildDir}: build first" }
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type @"
@@ -100,7 +100,7 @@ if (-not $EditOnly) {   # -EditOnly: re-edit the last recording (raw.mp4, steps.
 
     # --- Demo copy of the app -------------------------------------------------------------------------------
 
-    function Get-DemoApp { Get-Process WindowManager -ErrorAction SilentlyContinue | Where-Object Path -like "$DemoDir\*" | Select-Object -First 1 }
+    function Get-DemoApp { Get-Process window-manager -ErrorAction SilentlyContinue | Where-Object Path -like "$DemoDir\*" | Select-Object -First 1 }
     function Stop-Demo {
         Get-Process DemoGame -ErrorAction SilentlyContinue | Where-Object Path -like "$DemoDir\*" | Stop-Process -Force
         $p = Get-DemoApp
@@ -119,7 +119,7 @@ if (-not $EditOnly) {   # -EditOnly: re-edit the last recording (raw.mp4, steps.
     & $csc /nologo /target:winexe "/out:$gameDir\DemoGame.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$PSScriptRoot\DemoGame.cs"
     if ($LASTEXITCODE) { throw 'DemoGame.cs did not compile' }
 
-    Copy-Item "$BuildDir\WindowManager.exe", "$BuildDir\*.dll" "$DemoDir\app"
+    Copy-Item "$BuildDir\window-manager.exe", "$BuildDir\*.dll" "$DemoDir\app"
     foreach ($d in 'generic', 'iconengines', 'imageformats', 'networkinformation', 'platforms', 'styles', 'tls', 'helixsr') {
         if (Test-Path "$BuildDir\$d") { Copy-Item -Recurse "$BuildDir\$d" "$DemoDir\app" }
     }
@@ -132,20 +132,20 @@ if (-not $EditOnly) {   # -EditOnly: re-edit the last recording (raw.mp4, steps.
         })
         lastExePath = $gameExe
         profiles = @()
-    } | ConvertTo-Json -Depth 5 | Set-Content "$DemoDir\app\windowmanager.json"
+    } | ConvertTo-Json -Depth 5 | Set-Content "$DemoDir\app\window-manager.json"
     # Everything on one monitor: not on top, no moving off the game's monitor, no fit box after Start.
     @(
         '[General]', 'alwaysOnTop=false', 'opacity=100', 'opacityGameOnly=true', 'confirmKill=false', 'fitCheck=false',
         'statsBar=true', 'miniBar=true', 'avoidGameMonitor=false', 'focusHotkey=F1', 'killHotkey=F2'
-    ) | Set-Content "$DemoDir\app\windowmanager.ini"
+    ) | Set-Content "$DemoDir\app\window-manager.ini"
 
     # --- Input helpers --------------------------------------------------------------------------------------
 
     function App-Window {
         $p = Get-DemoApp
-        if (-not $p) { throw 'The demo copy of WindowManager is not running' }
+        if (-not $p) { throw 'The demo copy of window-manager is not running' }
         $cond = New-Object System.Windows.Automation.PropertyCondition($UIA::ProcessIdProperty, $p.Id)
-        $UIA::RootElement.FindAll('Children', $cond) | Where-Object { $_.Current.Name -like 'WindowManager*' } | Select-Object -First 1
+        $UIA::RootElement.FindAll('Children', $cond) | Where-Object { $_.Current.Name -like 'window-manager*' } | Select-Object -First 1
     }
     function Find-El([string]$name, [string]$type) {
         $cond = New-Object System.Windows.Automation.PropertyCondition($UIA::NameProperty, $name)
@@ -180,7 +180,7 @@ if (-not $EditOnly) {   # -EditOnly: re-edit the last recording (raw.mp4, steps.
     function Assert-AppFront {
         # keystrokes go to whatever has the focus: never type into another program
         [uint32]$fpid = 0; [void][Demo]::GetWindowThreadProcessId([Demo]::GetForegroundWindow(), [ref]$fpid)
-        if ($fpid -ne (Get-DemoApp).Id) { throw 'The demo copy of WindowManager lost the focus: stopped before typing' }
+        if ($fpid -ne (Get-DemoApp).Id) { throw 'The demo copy of window-manager lost the focus: stopped before typing' }
     }
     function Set-Spin($label, [string]$value) {
         $r = (Find-El $label 'Text').Current.BoundingRectangle   # the spin box is right of its label
@@ -201,7 +201,7 @@ if (-not $EditOnly) {   # -EditOnly: re-edit the last recording (raw.mp4, steps.
     # --- Record ---------------------------------------------------------------------------------------------
 
     $env:WM_DEMO_X = $mx + 40; $env:WM_DEMO_Y = $my + 120   # the game inherits them through the app
-    Start-Process "$DemoDir\app\WindowManager.exe" -WorkingDirectory "$DemoDir\app"
+    Start-Process "$DemoDir\app\window-manager.exe" -WorkingDirectory "$DemoDir\app"
     for ($i = 0; $i -lt 40; $i++) {
         $p = Get-DemoApp
         if ($p -and $p.MainWindowHandle -ne 0) { break }
@@ -234,7 +234,7 @@ if (-not $EditOnly) {   # -EditOnly: re-edit the last recording (raw.mp4, steps.
         Step 'Fit to monitor measures the frame and fits the picture to the monitor.' {
             Click-El 'Fit to monitor...'; Start-Sleep 3.5
             Click-El 'Apply correction'; Start-Sleep 1.5; Click-Game; Start-Sleep 3.5 }
-        Step 'F1 switches between the game and WindowManager.' {
+        Step 'F1 switches between the game and window-manager.' {
             Send-Key 0x70; Start-Sleep 3 }
         Step 'Windowed puts the title bar and frame back.' {
             Click-El 'Windowed'; Start-Sleep 3 }
@@ -276,7 +276,7 @@ $introEnd = $steps[0].end; $outroStart = $steps[-1].start; $end = $dur + 1
 $f = @("scale=1920:1080", "fade=t=in:st=0:d=0.6",
        "drawbox=x=0:y=ih-96:w=iw:h=96:color=0x0b0f1a@0.82:t=fill")   # caption bar (also hides desktop watermarks)
 $f += "drawbox=x=0:y=0:w=iw:h=ih-96:color=0x0b0f1a@0.72:t=fill:enable='lt(t,$introEnd)'"
-$f += Text (TextFile t1.txt 'WindowManager') seguisb.ttf 120 white 330 0 $introEnd
+$f += Text (TextFile t1.txt 'window-manager') seguisb.ttf 120 white 330 0 $introEnd
 $f += Text (TextFile t2.txt "Take control of a game's window on Windows") segoeui.ttf 46 '0xcfe3ff' 490 0.3 $introEnd
 $f += Text (TextFile t3.txt 'Borderless full screen  ·  exact sizes  ·  fit to monitor  ·  snapshots') segoeui.ttf 34 '0x9fb3cc' 575 0.6 $introEnd
 $f += Text (TextFile t4.txt 'Shown with a stand-in game window') segoeui.ttf 34 '0xcfe3ff' 'h-66' 0.6 $introEnd
@@ -288,13 +288,13 @@ foreach ($st in $steps | Where-Object { $_.text -notin 'intro', 'outro' }) {
 $f += "drawbox=x=0:y=0:w=iw:h=ih-96:color=0x0b0f1a@0.78:t=fill:enable='gte(t,$outroStart)'"
 $f += Text t1.txt seguisb.ttf 110 white 330 $outroStart $end
 $f += Text (TextFile e2.txt 'Free and open source') segoeui.ttf 46 '0xcfe3ff' 480 ($outroStart + 0.3) $end
-$f += Text (TextFile e3.txt 'Docs: robertotorino.github.io/WindowManager') segoeui.ttf 38 '0x9fd0ff' 570 ($outroStart + 0.6) $end
-$f += Text (TextFile e4.txt 'Code: github.com/RobertoTorino/WindowManager') segoeui.ttf 38 '0x9fd0ff' 630 ($outroStart + 0.6) $end
+$f += Text (TextFile e3.txt 'Docs: robertotorino.github.io/window-manager') segoeui.ttf 38 '0x9fd0ff' 570 ($outroStart + 0.6) $end
+$f += Text (TextFile e4.txt 'Code: github.com/RobertoTorino/window-manager') segoeui.ttf 38 '0x9fd0ff' 630 ($outroStart + 0.6) $end
 $f += "fade=t=out:st=$([Math]::Round($dur - 0.8, 2)):d=0.8"
 [IO.File]::WriteAllText("$edit\filter.txt", ($f -join ",`n"), $utf8)
 
-$video1080 = "$OutDir\windowmanager-demo-1080p.mp4"
-$video720 = "$OutDir\windowmanager-demo-720p.mp4"
+$video1080 = "$OutDir\window-manager-demo-1080p.mp4"
+$video720 = "$OutDir\window-manager-demo-720p.mp4"
 Push-Location $edit
 try {
     ffmpeg -hide_banner -loglevel error -y -i $raw -/vf filter.txt -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -r 30 -movflags +faststart $video1080

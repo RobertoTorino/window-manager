@@ -55,7 +55,7 @@ static std::string safeFileName(const std::string& name)
 }
 
 Logger::Logger()
-    : m_logFile("windowmanager.log")
+    : m_logFile("window-manager.log")
 {}
 
 void Logger::setLogFile(const std::filesystem::path& path)

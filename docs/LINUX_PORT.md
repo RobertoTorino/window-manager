@@ -1,6 +1,6 @@
 # Linux port
 
-Working notes for porting WindowManager to Linux, with Bazzite (Desktop Mode, Proton games) as the main
+Working notes for porting window-manager to Linux, with Bazzite (Desktop Mode, Proton games) as the main
 target. Read this first when continuing on a Linux machine.
 
 ## Goal
@@ -15,7 +15,7 @@ scaling covers the downscaled view).
 ## Design
 
 All OS access sits behind `PlatformBackend` (`src/platform/PlatformBackend.h`),
-returned by `platform()`. `WindowManager`, `MonitorHelper`, the controller and `SnapshotCapture` only
+returned by `platform()`. `WindowControl`, `MonitorHelper`, the controller and `SnapshotCapture` only
 call that interface. Implementations:
 
 | Platform | Files |
@@ -23,7 +23,7 @@ call that interface. Implementations:
 | Windows | `src/platform/win32/` (`Win32Backend.cpp`, `Win32WindowStabilizer.cpp`) |
 | Linux | `src/platform/x11/X11Backend.cpp` (xcb + EWMH, QScreen for monitors, `/proc` for processes), `src/platform/PollingWindowStabilizer.cpp` |
 
-Tests: `tst_windowmanager` runs the logic against a fake backend; `tst_x11backend` (Linux) drives the real
+Tests: `tst_windowcontrol` runs the logic against a fake backend; `tst_x11backend` (Linux) drives the real
 backend against an `xterm` and skips itself without a display.
 
 ## Status
@@ -85,7 +85,7 @@ namespace scope**: Xlib declares them and Qt pulls Xlib in on Linux.
    - appears at the top right and stays above other windows, also above a running Proton game in
      borderless full screen (keep-above for an XWayland window);
    - can be dragged (`QWindow::startSystemMove`) and keeps its spot after a restart (`miniBarPos` in
-     `windowmanager.ini`);
+     `window-manager.ini`);
    - does not take the keyboard from the game (`WindowDoesNotAcceptFocus`, `WA_ShowWithoutActivating`);
    - brings the window back with double-click and *Open*, and *Exit* in its right-click menu closes the app.
    Write down what KWin does differently.
@@ -174,7 +174,7 @@ and Steam processes. Use a **Desktop Mode** session. Open the repo in VS Code *i
 Claude Code can build and run things.
 
 ```
-git clone <repo url> WindowManager && cd WindowManager
+git clone <repo url> window-manager && cd window-manager
 distrobox create -n wm-dev -i registry.fedoraproject.org/fedora-toolbox:44
 distrobox enter wm-dev
 sudo dnf install -y cmake ninja-build clang gcc-c++ qt6-qtbase-devel qt6-qtbase-private-devel \
@@ -188,7 +188,7 @@ This dnf line was used on Bazzite (Fedora 44 toolbox image). `docs/development/b
 `xdotool`, `xprop`, `wmctrl` and `spectacle` for the probes. On a machine with little RAM, run
 `scripts/free-memory.sh` (add `--close` to close browsers and IDEs) before starting a game.
 
-Run the app from the container: `./build/linux/WindowManager` (it sets `QT_QPA_PLATFORM=xcb` itself).
+Run the app from the container: `./build/linux/window-manager` (it sets `QT_QPA_PLATFORM=xcb` itself).
 
 ### Probes (start a Proton game first, then run these in the container)
 

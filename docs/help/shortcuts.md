@@ -17,4 +17,4 @@
 
 ---
 
-**More in the online wiki:** [Shortcuts](https://robertotorino.github.io/WindowManager/wiki/shortcuts/)
+**More in the online wiki:** [Shortcuts](https://robertotorino.github.io/window-manager/wiki/shortcuts/)

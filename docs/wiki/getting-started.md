@@ -1,6 +1,6 @@
 # First steps
 
-WindowManager takes control of the windows of a game or emulator: true borderless full screen, exact sizes,
+window-manager takes control of the windows of a game or emulator: true borderless full screen, exact sizes,
 moving between monitors, keeping a window in place, a sharper downscaled picture and screenshots. It also
 changes the PC's display, GPU and power settings, per game if you like.
 

@@ -54,6 +54,42 @@ class TstStats : public QObject
 {
     Q_OBJECT
 private slots:
+    void frameTimesAcrossSamples()
+    {
+        qint64 last = 0;
+        const qint64 ms = 1'000'000;
+        // the first present has nothing before it; the batch is not in order
+        QCOMPARE(Stats::frameTimesMs({30 * ms, 10 * ms, 20 * ms}, last), (std::vector<float>{10.0f, 10.0f}));
+        QCOMPARE(last, 30 * ms);
+        // goes on from the sample before; an older present is dropped
+        QCOMPARE(Stats::frameTimesMs({46 * ms, 25 * ms}, last), (std::vector<float>{16.0f}));
+        // a gap (the game paused): no frame, but counting goes on after it
+        QCOMPARE(Stats::frameTimesMs({5000 * ms, 5020 * ms}, last), (std::vector<float>{20.0f}));
+        QCOMPARE(Stats::frameTimesMs({}, last), std::vector<float>{});
+        QCOMPARE(last, 5020 * ms);
+
+        Stats::Sampler sampler;
+        Stats::RawSample raw;
+        raw.processAlive = true;
+        raw.timeNs = 100 * ms;
+        raw.presentsNs = {60 * ms, 80 * ms, 100 * ms};
+        QCOMPARE(sampler.update(7, raw, {}).frameMs.size(), std::size_t(2));
+        raw.timeNs = 140 * ms;
+        raw.presentsNs = {120 * ms, 140 * ms};
+        QCOMPARE(sampler.update(7, raw, {}).frameMs, (std::vector<float>{20.0f, 20.0f}));
+        QCOMPARE(sampler.update(8, raw, {}).frameMs.size(), std::size_t(1));   // another game: from the start
+    }
+
+    void systemInfoOfThisMachine()
+    {
+        if (!statsBackend().supported())
+            QSKIP("no stats backend on this platform");
+        const Stats::SystemInfo info = statsBackend().systemInfo();
+        QVERIFY(!info.cpu.isEmpty());
+        QVERIFY(info.ramBytes > quint64(1) << 30);
+        qInfo().noquote() << "CPU:" << info.cpu << "RAM:" << Stats::formatBytes(info.ramBytes);
+    }
+
     // --- GPU counter names ---------------------------------------------------
 
     void parsesEngineInstance()

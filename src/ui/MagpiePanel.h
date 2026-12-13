@@ -22,7 +22,7 @@ class MagpiePanel : public ControlPanel
     Q_OBJECT
 
 public:
-    explicit MagpiePanel(WindowManagerController* controller, QWidget* parent = nullptr);
+    explicit MagpiePanel(AppController* controller, QWidget* parent = nullptr);
 
     bool updateAvailable() const;
 

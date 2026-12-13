@@ -38,7 +38,7 @@ Give the selected game its own display settings:
    change: **Resolution**, **Refresh rate**, **HDR**, **Scale**, **Brightness**. *Keep* leaves a
    setting as it is.
 
-The choice is saved for that game at once (in `windowmanager.json`).
+The choice is saved for that game at once (in `window-manager.json`).
 
 When you press **Start** or **Restart**, the settings are applied *before* the game starts, because
 most games read the resolution when they start. The resolution is changed only while the game runs
@@ -50,12 +50,12 @@ The desktop's settings come back when:
   launcher that restarts the game is not cut off),
 - the game did not start within 3 minutes, or the launch failed,
 - another game is started from the app,
-- you press **Restore now**, or close WindowManager.
+- you press **Restore now**, or close window-manager.
 
-If WindowManager itself crashes while a game runs, the desktop settings are restored the next time
-it starts (the record is kept in `windowmanager.ini`).
+If window-manager itself crashes while a game runs, the desktop settings are restored the next time
+it starts (the record is kept in `window-manager.ini`).
 
-Only games started from WindowManager get their settings. Starting a game from Steam or the
+Only games started from window-manager get their settings. Starting a game from Steam or the
 desktop leaves the display alone.
 
 ## Good to know

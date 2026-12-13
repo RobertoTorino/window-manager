@@ -1,6 +1,6 @@
 #include "HelixPanel.h"
 
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "config/AppConfig.h"
 #include "core/Logger.h"
 #include "helix/HelixSetup.h"
@@ -48,7 +48,7 @@ QString gameName(const QString& path)
 
 } // namespace
 
-HelixPanel::HelixPanel(WindowManagerController* c, QWidget* parent)
+HelixPanel::HelixPanel(AppController* c, QWidget* parent)
     : ControlPanel(c, parent)
     , m_setup(new HelixSetup(this))
     , m_clock(new QTimer(this))

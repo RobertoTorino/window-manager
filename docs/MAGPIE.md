@@ -72,7 +72,7 @@ Magpie also special-cases TeknoParrot's window class (the arcade loader), so arc
 
 Magpie 0.13.0 (zip checked against the release digest) in a scratch folder, portable, with a listener for
 `MagpieScalingChanged`; the stand-in game (`scripts/demo-video/DemoGame.cs`, WinForms, 856x488 client) on
-monitor 2 (1920x1080 at 0,-1080); a scratch copy of WindowManager for the app tests. All on this PC.
+monitor 2 (1920x1080 at 0,-1080); a scratch copy of window-manager for the app tests. All on this PC.
 
 | Test | Result |
 |---|---|

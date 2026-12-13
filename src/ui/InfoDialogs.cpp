@@ -11,8 +11,8 @@ void showAbout(QWidget* parent)
 {
     QMessageBox::about(
         parent,
-        "About WindowManager",
-        QString("<b>WindowManager</b> %1<br><br>"
+        "About window-manager",
+        QString("<b>window-manager</b> %1<br><br>"
                 "&copy; %2 RobertoTorino<br><br>"
                 "Window management, true borderless fullscreen, fit to screen, "
                 "repositioning and moving windows between monitors.")

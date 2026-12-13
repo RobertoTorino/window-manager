@@ -17,7 +17,7 @@ class GameConfigPanel : public ControlPanel
     Q_OBJECT
 
 public:
-    explicit GameConfigPanel(WindowManagerController* controller, QWidget* parent = nullptr);
+    explicit GameConfigPanel(AppController* controller, QWidget* parent = nullptr);
     void refresh() override;
 
 signals:

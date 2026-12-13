@@ -289,11 +289,27 @@ QString summaryLine(const GameStats& stats)
     return parts.join(", ");
 }
 
+std::vector<float> frameTimesMs(std::vector<qint64> presentsNs, qint64& lastPresentNs)
+{
+    std::sort(presentsNs.begin(), presentsNs.end());
+    std::vector<float> out;
+    for (qint64 p : presentsNs) {
+        if (p <= lastPresentNs)
+            continue;
+        const double ms = double(p - lastPresentNs) / 1e6;
+        if (lastPresentNs > 0 && ms < kFrameGapMs)
+            out.push_back(float(ms));
+        lastPresentNs = p;
+    }
+    return out;
+}
+
 void Sampler::reset()
 {
     m_pid = 0;
     m_previous.reset();
     m_presents.clear();
+    m_lastPresent = 0;
 }
 
 GameStats Sampler::update(qint64 pid, const RawSample& raw, const std::vector<Adapter>& adapters, qint64 magpiePid)
@@ -333,6 +349,7 @@ GameStats Sampler::update(qint64 pid, const RawSample& raw, const std::vector<Ad
                                      raw.systemTotal100ns - m_previous->systemTotal100ns, 1);
     }
 
+    stats.frameMs = frameTimesMs(raw.presentsNs, m_lastPresent);
     m_presents.insert(m_presents.end(), raw.presentsNs.begin(), raw.presentsNs.end());
     if (!std::is_sorted(m_presents.begin(), m_presents.end()))   // one batch per CPU buffer
         std::sort(m_presents.begin(), m_presents.end());

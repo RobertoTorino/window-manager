@@ -1,7 +1,7 @@
 #include "FitDialog.h"
 
 #include "Theme.h"
-#include "WindowManagerController.h"
+#include "AppController.h"
 #include "window/MonitorHelper.h"
 
 #include <QCheckBox>
@@ -36,7 +36,7 @@ QLabel *cellLabel(const QString &text, QWidget *parent, bool header = false)
 
 } // namespace
 
-FitDialog::FitDialog(WindowManagerController *controller, QWidget *parent)
+FitDialog::FitDialog(AppController *controller, QWidget *parent)
     : QDialog(parent)
     , m_controller(controller)
 {
@@ -131,9 +131,9 @@ FitDialog::FitDialog(WindowManagerController *controller, QWidget *parent)
     connect(m_strip, &QCheckBox::toggled, this, &FitDialog::recompute);
 }
 
-WindowManager::FitRequest FitDialog::request() const
+WindowControl::FitRequest FitDialog::request() const
 {
-    WindowManager::FitRequest r;
+    WindowControl::FitRequest r;
     r.monitorIndex = m_monitor->currentData().toInt();
     r.workArea = m_area->currentData().toBool();
     r.stripFrame = m_strip->isChecked();

@@ -1,4 +1,4 @@
-#include "WindowManager.h"
+#include "WindowControl.h"
 
 #include "../config/AppConfig.h"
 #include "../core/Logger.h"
@@ -65,12 +65,12 @@ bool hasInvalidGeometry(int x, int y, int w, int h)
 }
 
 // Top-level windows owned by the target exe, in OS order.
-std::vector<WindowManager::WindowInfo> windowsOfTarget(const QString& targetExePath)
+std::vector<WindowControl::WindowInfo> windowsOfTarget(const QString& targetExePath)
 {
     const QString targetPathLower = targetExePath.toLower();
     const QString targetExeLower = QFileInfo(targetExePath).fileName().toLower();
 
-    std::vector<WindowManager::WindowInfo> windows;
+    std::vector<WindowControl::WindowInfo> windows;
     PlatformBackend& os = platform();
     for (const auto& tw : os.topLevelWindows()) {
         const QString imagePath = os.processImagePath(tw.pid);
@@ -94,7 +94,7 @@ std::vector<WindowManager::WindowInfo> windowsOfTarget(const QString& targetExeP
             continue;
         }
 
-        WindowManager::WindowInfo info;
+        WindowControl::WindowInfo info;
         info.hwnd = tw.handle;
         info.pid = tw.pid;
         info.title = os.windowTitle(tw.handle);
@@ -116,26 +116,26 @@ std::vector<WindowManager::WindowInfo> windowsOfTarget(const QString& targetExeP
 
 } // namespace
 
-void WindowManager::setTargetExecutable(const QString& exePath)
+void WindowControl::setTargetExecutable(const QString& exePath)
 {
     Logger::instance().info(
-        "Target executable set: " + exePath.toStdString(), "WindowManager");
+        "Target executable set: " + exePath.toStdString(), "window-manager");
     m_targetExePath = exePath;
     AppConfig::instance().setCurrentExePath(exePath);
     AppConfig::instance().save();
 }
 
-QString WindowManager::targetExecutable() const
+QString WindowControl::targetExecutable() const
 {
     return m_targetExePath;
 }
 
-const std::vector<WindowManager::WindowInfo>& WindowManager::scannedWindows() const
+const std::vector<WindowControl::WindowInfo>& WindowControl::scannedWindows() const
 {
     return m_scanned;
 }
 
-quintptr WindowManager::activeWindow() const
+quintptr WindowControl::activeWindow() const
 {
     return m_activeWindow;
 }
@@ -143,7 +143,7 @@ quintptr WindowManager::activeWindow() const
 namespace {
 
 // Visible before hidden, then the largest first.
-void sortWindows(std::vector<WindowManager::WindowInfo>& windows)
+void sortWindows(std::vector<WindowControl::WindowInfo>& windows)
 {
     std::sort(windows.begin(), windows.end(), [](const auto& a, const auto& b) {
         if (a.visible != b.visible) return a.visible > b.visible;
@@ -152,7 +152,7 @@ void sortWindows(std::vector<WindowManager::WindowInfo>& windows)
 }
 
 // The first visible window with a usable rectangle, else the first one.
-quintptr bestWindow(const std::vector<WindowManager::WindowInfo>& windows)
+quintptr bestWindow(const std::vector<WindowControl::WindowInfo>& windows)
 {
     for (const auto& win : windows) {
         if (win.visible && !hasInvalidGeometry(win.x, win.y, win.w, win.h))
@@ -163,7 +163,7 @@ quintptr bestWindow(const std::vector<WindowManager::WindowInfo>& windows)
 
 } // namespace
 
-bool WindowManager::refreshWindows()
+bool WindowControl::refreshWindows()
 {
     if (m_targetExePath.trimmed().isEmpty())
         return false;
@@ -177,7 +177,7 @@ bool WindowManager::refreshWindows()
         active = bestWindow(windows);
         if (active != m_activeWindow)
             Logger::instance().info("Active window " + std::to_string(m_activeWindow) + " is gone; now " +
-                                    std::to_string(active), "WindowManager");
+                                    std::to_string(active), "window-manager");
     }
     const bool changed = windows != m_scanned || active != m_activeWindow;
     m_scanned = std::move(windows);
@@ -185,19 +185,19 @@ bool WindowManager::refreshWindows()
     return changed;
 }
 
-bool WindowManager::scanWindowsForTarget()
+bool WindowControl::scanWindowsForTarget()
 {
     m_scanned.clear();
     m_activeWindow = 0;
 
     if (m_targetExePath.trimmed().isEmpty()) {
         m_lastMessage = "No executable selected.";
-        Logger::instance().warn("Scan aborted: no executable selected", "WindowManager");
+        Logger::instance().warn("Scan aborted: no executable selected", "window-manager");
         return false;
     }
 
     Logger::instance().info(
-        "Scanning windows for: " + m_targetExePath.toStdString(), "WindowManager");
+        "Scanning windows for: " + m_targetExePath.toStdString(), "window-manager");
 
     m_scanned = windowsOfTarget(m_targetExePath);
     sortWindows(m_scanned);
@@ -207,39 +207,39 @@ bool WindowManager::scanWindowsForTarget()
         m_lastMessage = QString("Found %1 window(s) for target executable.").arg(m_scanned.size());
         Logger::instance().info(
             "Scan found " + std::to_string(m_scanned.size()) + " window(s). Active HWND: " +
-            std::to_string(m_activeWindow), "WindowManager");
+            std::to_string(m_activeWindow), "window-manager");
         return true;
     }
 
     m_lastMessage = "No matching top-level window was found.";
-    Logger::instance().warn("Scan complete: no matching windows found", "WindowManager");
+    Logger::instance().warn("Scan complete: no matching windows found", "window-manager");
     return false;
 }
 
-bool WindowManager::ensureActiveWindow()
+bool WindowControl::ensureActiveWindow()
 {
     if (m_activeWindow && platform().isValid(m_activeWindow)) {
         return true;
     }
 
-    Logger::instance().info("Active window stale or missing; re-scanning", "WindowManager");
+    Logger::instance().info("Active window stale or missing; re-scanning", "window-manager");
     if (scanWindowsForTarget() && m_activeWindow) {
         return true;
     }
 
     m_lastMessage = "No active window available.";
-    Logger::instance().warn("ensureActiveWindow failed: no window found", "WindowManager");
+    Logger::instance().warn("ensureActiveWindow failed: no window found", "window-manager");
     return false;
 }
 
-bool WindowManager::applyRect(quintptr hwnd, int x, int y, int w, int h, bool borderless)
+bool WindowControl::applyRect(quintptr hwnd, int x, int y, int w, int h, bool borderless)
 {
     PlatformBackend& os = platform();
     if (!os.isValid(hwnd)) {
         m_lastMessage = "Target window is no longer valid.";
         Logger::instance().warn(
             "applyRect: HWND " + std::to_string(hwnd) + " is no longer valid",
-            "WindowManager");
+            "window-manager");
         return false;
     }
     Logger::instance().debug(
@@ -247,7 +247,7 @@ bool WindowManager::applyRect(quintptr hwnd, int x, int y, int w, int h, bool bo
         " x=" + std::to_string(x) + " y=" + std::to_string(y) +
         " w=" + std::to_string(w) + " h=" + std::to_string(h) +
         " borderless=" + (borderless ? "true" : "false"),
-        "WindowManager");
+        "window-manager");
 
     if (borderless) {
         os.stripFrame(hwnd);
@@ -262,7 +262,7 @@ bool WindowManager::applyRect(quintptr hwnd, int x, int y, int w, int h, bool bo
     return true;
 }
 
-bool WindowManager::applySavedProfile()
+bool WindowControl::applySavedProfile()
 {
     if (!ensureActiveWindow()) {
         return false;
@@ -276,12 +276,12 @@ bool WindowManager::applySavedProfile()
 
     const bool ok = applyRect(m_activeWindow, profile->x, profile->y, profile->w, profile->h, true);
     if (ok) {
-        Logger::instance().info("Applied saved profile", "WindowManager");
+        Logger::instance().info("Applied saved profile", "window-manager");
     }
     return ok;
 }
 
-bool WindowManager::saveCurrentPosition()
+bool WindowControl::saveCurrentPosition()
 {
     if (!ensureActiveWindow()) {
         return false;
@@ -304,7 +304,7 @@ bool WindowManager::saveCurrentPosition()
     return true;
 }
 
-bool WindowManager::moveToMonitor(int monitorIndex)
+bool WindowControl::moveToMonitor(int monitorIndex)
 {
     if (!ensureActiveWindow()) {
         return false;
@@ -360,7 +360,7 @@ bool WindowManager::moveToMonitor(int monitorIndex)
                 Logger::instance().info(
                     "moveToMonitor: switched active window to visible candidate HWND " +
                     std::to_string(m_activeWindow),
-                    "WindowManager");
+                    "window-manager");
                 break;
             }
         }
@@ -382,7 +382,7 @@ bool WindowManager::moveToMonitor(int monitorIndex)
         Logger::instance().warn(
             "moveToMonitor: invalid source geometry detected, using fallback size " +
             std::to_string(w) + "x" + std::to_string(h),
-            "WindowManager");
+            "window-manager");
             usedFallbackRect = true;
         }
     }
@@ -417,7 +417,7 @@ bool WindowManager::moveToMonitor(int monitorIndex)
     return ok;
 }
 
-bool WindowManager::nudge(int dx, int dy, int dw, int dh, bool symmetric)
+bool WindowControl::nudge(int dx, int dy, int dw, int dh, bool symmetric)
 {
     if (!ensureActiveWindow()) {
         return false;
@@ -445,7 +445,7 @@ bool WindowManager::nudge(int dx, int dy, int dw, int dh, bool symmetric)
     return applyRect(m_activeWindow, x, y, w, h, false);
 }
 
-bool WindowManager::setCustomSize(int width, int height)
+bool WindowControl::setCustomSize(int width, int height)
 {
     if (!ensureActiveWindow()) {
         return false;
@@ -465,7 +465,7 @@ bool WindowManager::setCustomSize(int width, int height)
     return applyRect(m_activeWindow, rect.left, rect.top, width, height, false);
 }
 
-bool WindowManager::applyHorizontalOverscan(int pixels)
+bool WindowControl::applyHorizontalOverscan(int pixels)
 {
     if (!ensureActiveWindow()) {
         return false;
@@ -483,7 +483,7 @@ bool WindowManager::applyHorizontalOverscan(int pixels)
     return applyRect(m_activeWindow, x, mon->y, w, mon->h, false);
 }
 
-bool WindowManager::applyVerticalOverscan(int pixels)
+bool WindowControl::applyVerticalOverscan(int pixels)
 {
     if (!ensureActiveWindow()) {
         return false;
@@ -501,7 +501,7 @@ bool WindowManager::applyVerticalOverscan(int pixels)
     return applyRect(m_activeWindow, mon->x, y, mon->w, h, false);
 }
 
-bool WindowManager::activeWindowRect(int& x, int& y, int& w, int& h) const
+bool WindowControl::activeWindowRect(int& x, int& y, int& w, int& h) const
 {
     if (!m_activeWindow) {
         return false;
@@ -519,17 +519,17 @@ bool WindowManager::activeWindowRect(int& x, int& y, int& w, int& h) const
     return true;
 }
 
-void WindowManager::setActiveWindow(quintptr hwnd)
+void WindowControl::setActiveWindow(quintptr hwnd)
 {
     m_activeWindow = hwnd;
 }
 
-const QStringList& WindowManager::ignoreList()
+const QStringList& WindowControl::ignoreList()
 {
     return ignoreListInternal();
 }
 
-const QStringList& WindowManager::teknoLoaderList()
+const QStringList& WindowControl::teknoLoaderList()
 {
     return teknoLoaderListInternal();
 }
@@ -538,7 +538,7 @@ const QStringList& WindowManager::teknoLoaderList()
 // Window visibility / state
 // ---------------------------------------------------------------------------
 
-bool WindowManager::destroyWindow()
+bool WindowControl::destroyWindow()
 {
     if (!ensureActiveWindow()) return false;
     platform().requestClose(m_activeWindow);
@@ -546,7 +546,7 @@ bool WindowManager::destroyWindow()
     return true;
 }
 
-bool WindowManager::hideWindow()
+bool WindowControl::hideWindow()
 {
     if (!ensureActiveWindow()) return false;
     platform().show(m_activeWindow, PlatformBackend::ShowState::Hide);
@@ -554,7 +554,7 @@ bool WindowManager::hideWindow()
     return true;
 }
 
-bool WindowManager::showWindow()
+bool WindowControl::showWindow()
 {
     if (!ensureActiveWindow()) return false;
     platform().show(m_activeWindow, PlatformBackend::ShowState::Show);
@@ -562,7 +562,7 @@ bool WindowManager::showWindow()
     return true;
 }
 
-bool WindowManager::minimizeWindow()
+bool WindowControl::minimizeWindow()
 {
     if (!ensureActiveWindow()) return false;
     platform().show(m_activeWindow, PlatformBackend::ShowState::Minimize);
@@ -570,7 +570,7 @@ bool WindowManager::minimizeWindow()
     return true;
 }
 
-bool WindowManager::maximizeWindow()
+bool WindowControl::maximizeWindow()
 {
     if (!ensureActiveWindow()) return false;
     platform().show(m_activeWindow, PlatformBackend::ShowState::Maximize);
@@ -578,7 +578,7 @@ bool WindowManager::maximizeWindow()
     return true;
 }
 
-bool WindowManager::restoreWindow()
+bool WindowControl::restoreWindow()
 {
     if (!ensureActiveWindow()) return false;
     platform().show(m_activeWindow, PlatformBackend::ShowState::Restore);
@@ -590,7 +590,7 @@ bool WindowManager::restoreWindow()
 // Window layout / style
 // ---------------------------------------------------------------------------
 
-bool WindowManager::setWindowed()
+bool WindowControl::setWindowed()
 {
     if (!ensureActiveWindow()) return false;
     platform().restoreFrame(m_activeWindow);
@@ -598,7 +598,7 @@ bool WindowManager::setWindowed()
     return true;
 }
 
-bool WindowManager::setBorderlessFullscreen()
+bool WindowControl::setBorderlessFullscreen()
 {
     if (!ensureActiveWindow()) return false;
 
@@ -612,7 +612,7 @@ bool WindowManager::setBorderlessFullscreen()
     return applyRect(m_activeWindow, r.left, r.top, r.width(), r.height(), true);
 }
 
-bool WindowManager::setBorderlessSize(int monitorIndex, int w, int h)
+bool WindowControl::setBorderlessSize(int monitorIndex, int w, int h)
 {
     if (!ensureActiveWindow()) return false;
     const auto mon = MonitorHelper::getMonitorWorkArea(monitorIndex);
@@ -623,7 +623,7 @@ bool WindowManager::setBorderlessSize(int monitorIndex, int w, int h)
     return applyRect(m_activeWindow, mon->x, mon->y, w, h, true);
 }
 
-bool WindowManager::setFakeFullscreen(int w, int h)
+bool WindowControl::setFakeFullscreen(int w, int h)
 {
     if (!ensureActiveWindow()) return false;
 
@@ -635,7 +635,7 @@ bool WindowManager::setFakeFullscreen(int w, int h)
     return applyRect(m_activeWindow, mon->work.left, mon->work.top, w, h, false);
 }
 
-bool WindowManager::setFakeFullscreenAspect(int w, int h)
+bool WindowControl::setFakeFullscreenAspect(int w, int h)
 {
     if (!ensureActiveWindow()) return false;
 
@@ -660,7 +660,7 @@ bool WindowManager::setFakeFullscreenAspect(int w, int h)
     return applyRect(m_activeWindow, x, y, fw, fh, false);
 }
 
-bool WindowManager::fitToScreen()
+bool WindowControl::fitToScreen()
 {
     if (!ensureActiveWindow()) return false;
 
@@ -674,7 +674,7 @@ bool WindowManager::fitToScreen()
     return applyRect(m_activeWindow, r.left, r.top, r.width(), r.height(), false);
 }
 
-bool WindowManager::toggleTopmost()
+bool WindowControl::toggleTopmost()
 {
     if (!ensureActiveWindow()) return false;
     if (!platform().supportsFlag(PlatformBackend::WindowFlag::Topmost)) {
@@ -686,7 +686,7 @@ bool WindowManager::toggleTopmost()
     return true;
 }
 
-bool WindowManager::toggleToolWindow()
+bool WindowControl::toggleToolWindow()
 {
     if (!ensureActiveWindow()) return false;
     if (!platform().supportsFlag(PlatformBackend::WindowFlag::ToolWindow)) {
@@ -698,7 +698,7 @@ bool WindowManager::toggleToolWindow()
     return true;
 }
 
-bool WindowManager::toggleLayered()
+bool WindowControl::toggleLayered()
 {
     if (!ensureActiveWindow()) return false;
     if (!platform().supportsFlag(PlatformBackend::WindowFlag::Layered)) {
@@ -710,7 +710,7 @@ bool WindowManager::toggleLayered()
     return true;
 }
 
-bool WindowManager::toggleNoActivate()
+bool WindowControl::toggleNoActivate()
 {
     if (!ensureActiveWindow()) return false;
     if (!platform().supportsFlag(PlatformBackend::WindowFlag::NoActivate)) {
@@ -722,7 +722,7 @@ bool WindowManager::toggleNoActivate()
     return true;
 }
 
-bool WindowManager::resetAll()
+bool WindowControl::resetAll()
 {
     if (!ensureActiveWindow()) return false;
     platform().resetWindow(m_activeWindow);
@@ -739,7 +739,7 @@ bool WindowManager::resetAll()
 // Process control
 // ---------------------------------------------------------------------------
 
-void WindowManager::snapshotProcesses()
+void WindowControl::snapshotProcesses()
 {
     m_preLaunchPids.clear();
     m_batchLaunchPending = true;
@@ -749,10 +749,10 @@ void WindowManager::snapshotProcesses()
 
     Logger::instance().info(
         "Pre-launch snapshot: " + std::to_string(m_preLaunchPids.size()) + " running processes",
-        "WindowManager");
+        "window-manager");
 }
 
-bool WindowManager::pollForBatchChild()
+bool WindowControl::pollForBatchChild()
 {
     if (!m_batchLaunchPending) return false;
 
@@ -789,7 +789,7 @@ bool WindowManager::pollForBatchChild()
         Logger::instance().info(
             "Batch child detected: " + name.toStdString() +
             " (PID: " + std::to_string(pid) + ")",
-            "WindowManager");
+            "window-manager");
 
         // Remember which exe this script starts, so "is it running" works later
         if (!fullPath.isEmpty())
@@ -816,11 +816,11 @@ bool WindowManager::pollForBatchChild()
     return found;
 }
 
-bool WindowManager::launchTarget()
+bool WindowControl::launchTarget()
 {
     if (m_targetExePath.trimmed().isEmpty()) {
         m_lastMessage = "No launch target selected.";
-        Logger::instance().warn("launchTarget: no launch target selected", "WindowManager");
+        Logger::instance().warn("launchTarget: no launch target selected", "window-manager");
         return false;
     }
     const QString workingDir = QFileInfo(m_targetExePath).absolutePath();
@@ -829,7 +829,7 @@ bool WindowManager::launchTarget()
     if (isTargetRunning()) {
         m_lastMessage = "Already running: close the game first, then launch it again.";
         Logger::instance().warn(
-            "Launch refused: already running: " + m_targetExePath.toStdString(), "WindowManager");
+            "Launch refused: already running: " + m_targetExePath.toStdString(), "window-manager");
         return false;
     }
 
@@ -841,7 +841,7 @@ bool WindowManager::launchTarget()
                                  : QString();
     Logger::instance().info(
         "Launching: " + (steamUrl.isEmpty() ? m_targetExePath : steamUrl + " (" + m_targetExePath + ")").toStdString(),
-        "WindowManager");
+        "window-manager");
     const bool ok = steamUrl.isEmpty() ? platform().startProcess(m_targetExePath, workingDir, &pid)
                                        : platform().openUrl(steamUrl);
 
@@ -854,11 +854,11 @@ bool WindowManager::launchTarget()
 
     m_lastMessage = ok ? "Launch target started." : "Failed to launch target.";
     Logger::instance().info(
-        ok ? "Launch succeeded" : "Launch failed", "WindowManager");
+        ok ? "Launch succeeded" : "Launch failed", "window-manager");
     return ok;
 }
 
-bool WindowManager::focusTarget()
+bool WindowControl::focusTarget()
 {
     if (!ensureActiveWindow()) return false;
     platform().focus(m_activeWindow);
@@ -866,18 +866,18 @@ bool WindowManager::focusTarget()
     return true;
 }
 
-int WindowManager::activeWindowMonitorIndex() const
+int WindowControl::activeWindowMonitorIndex() const
 {
     if (!m_activeWindow) return 0;
     return MonitorHelper::getMonitorIndexFromWindow(m_activeWindow);
 }
 
-bool WindowManager::isTargetRunning() const
+bool WindowControl::isTargetRunning() const
 {
     return isExeRunning(m_targetExePath);
 }
 
-QString WindowManager::realExePath(const QString& exePath)
+QString WindowControl::realExePath(const QString& exePath)
 {
     const QString suffix = QFileInfo(exePath).suffix();
     if (suffix.compare("bat", Qt::CaseInsensitive) != 0 && suffix.compare("cmd", Qt::CaseInsensitive) != 0)
@@ -886,12 +886,12 @@ QString WindowManager::realExePath(const QString& exePath)
     return game ? game->childExePath : QString();   // empty: not known yet
 }
 
-bool WindowManager::isExeRunning(const QString& exePath)
+bool WindowControl::isExeRunning(const QString& exePath)
 {
     return runningPid(exePath) != 0;
 }
 
-qint64 WindowManager::runningPid(const QString& exePath)
+qint64 WindowControl::runningPid(const QString& exePath)
 {
     const QString real = realExePath(exePath);
     if (real.trimmed().isEmpty())
@@ -909,9 +909,9 @@ qint64 WindowManager::runningPid(const QString& exePath)
     return 0;
 }
 
-bool WindowManager::killTarget()
+bool WindowControl::killTarget()
 {
-    Logger::instance().info("killTarget called", "WindowManager");
+    Logger::instance().info("killTarget called", "window-manager");
 
     // Snapshot every process, then let KillPlanner pick the ones that belong
     // to this session. Unrelated loaders/emulators are left alone.
@@ -956,26 +956,26 @@ bool WindowManager::killTarget()
     m_lastMessage = QString("Killed %1 process(es).").arg(count);
     Logger::instance().info(
         "killTarget: terminated " + std::to_string(count) + " process(es)",
-        "WindowManager");
+        "window-manager");
     return count > 0;
 }
 
-QString WindowManager::lastMessage() const
+QString WindowControl::lastMessage() const
 {
     return m_lastMessage;
 }
 
-QString WindowManager::processImagePath(qint64 pid)
+QString WindowControl::processImagePath(qint64 pid)
 {
     return platform().processImagePath(pid);
 }
 
-QString WindowManager::windowTitle(quintptr hwnd)
+QString WindowControl::windowTitle(quintptr hwnd)
 {
     return platform().windowTitle(hwnd);
 }
 
-QString WindowManager::windowClass(quintptr hwnd)
+QString WindowControl::windowClass(quintptr hwnd)
 {
     return platform().windowClass(hwnd);
 }
@@ -984,7 +984,7 @@ QString WindowManager::windowClass(quintptr hwnd)
 // Fit to monitor
 // ---------------------------------------------------------------------------
 
-WindowManager::PrimaryWindow WindowManager::findPrimaryWindow() const
+WindowControl::PrimaryWindow WindowControl::findPrimaryWindow() const
 {
     PrimaryWindow best;
     if (m_targetExePath.trimmed().isEmpty())
@@ -1015,7 +1015,7 @@ WindowManager::PrimaryWindow WindowManager::findPrimaryWindow() const
     return best;
 }
 
-bool WindowManager::measureFit(const FitRequest& request, FitMeasurement& out)
+bool WindowControl::measureFit(const FitRequest& request, FitMeasurement& out)
 {
     out = FitMeasurement{};
 
@@ -1068,7 +1068,7 @@ bool WindowManager::measureFit(const FitRequest& request, FitMeasurement& out)
     return true;
 }
 
-bool WindowManager::applyFit(const FitRequest& request)
+bool WindowControl::applyFit(const FitRequest& request)
 {
     FitMeasurement m;
     if (!measureFit(request, m)) {
@@ -1105,7 +1105,7 @@ bool WindowManager::applyFit(const FitRequest& request)
         Logger::instance().info(
             "applyFit pass " + std::to_string(i + 1) + ": dx=" + std::to_string(m.plan.dx) +
             " dy=" + std::to_string(m.plan.dy) + " dw=" + std::to_string(m.plan.dw) +
-            " dh=" + std::to_string(m.plan.dh), "WindowManager");
+            " dh=" + std::to_string(m.plan.dh), "window-manager");
         os.setBounds(m.hwnd, r);
         QThread::msleep(120);
     }
