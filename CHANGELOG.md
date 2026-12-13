@@ -129,6 +129,9 @@ Notable changes to window-manager. The version number lives in `APP_VERSION` in 
   `window-manager.log`, the repository and the wiki moved to `RobertoTorino/window-manager`, and Magpie profiles
   are named `window-manager: <game>`. Rename the old files next to the program to keep your games and settings.
   In the code the window policy class is `WindowControl`, the controller `AppController`.
+- **Line endings**: a new `.editorconfig` tells editors to save files with LF (CRLF for `.cmd` and `.bat`), as
+  `.gitattributes` stores them, so Git no longer warns *"CRLF will be replaced by LF"*. Files saved with CRLF were
+  converted to LF. *Building and testing* explains it (wiki, Development).
 - **The game stats bar is gone**: its numbers and warnings are on the game info overlay. The floating bar shows
   the game's name and *Open* only. The stats are read whenever a game runs (the game log's minute summary no
   longer depends on a bar being shown). The status bar shows the target's file name (full path in the tooltip).

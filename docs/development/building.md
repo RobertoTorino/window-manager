@@ -98,6 +98,15 @@ for what each covers.
 
 ---
 
+## Line endings
+
+The repository stores every text file with LF line endings, except `.cmd` and `.bat` scripts, which keep CRLF
+(`.gitattributes`). `.editorconfig` tells editors the same, so they don't save files with CRLF. A file saved
+with CRLF anyway makes Git warn *"CRLF will be replaced by LF the next time Git touches it"*: harmless, the
+file is stored with LF on the next `git add`.
+
+---
+
 ## Available presets
 
 | Preset | Compiler | Config |
